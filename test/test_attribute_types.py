@@ -111,11 +111,11 @@ class TestAttributeTypes(unittest.TestCase):
     def test_v3_attributes_binary_for_type_queries(self):
         # isNum()/isBool()/isString()/isAttributeList() answer as in
         # PyKCS11 1.5.21: every PyKCS11 3.x attribute is binary
-        problems = [
-            f"{name} is typed {kinds}"
-            for name in v3_attribute_names()
-            if (kinds := self.kinds(getattr(PyKCS11.LowLevel, name)))
-        ]
+        problems = []
+        for name in v3_attribute_names():
+            kinds = self.kinds(getattr(PyKCS11.LowLevel, name))
+            if kinds:
+                problems.append(f"{name} is typed {kinds}")
         self.assertEqual(problems, [])
         for name in v3_attribute_names():
             self.assertTrue(self.session.isBin(getattr(PyKCS11.LowLevel, name)), name)

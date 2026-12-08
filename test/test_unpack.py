@@ -256,15 +256,26 @@ class TestUnpackToken(unittest.TestCase):
 
     def test_allowed_mechanisms(self):
         allowed = [PyKCS11.CKM_AES_CBC_PAD, PyKCS11.CKM_AES_KEY_WRAP_PAD]
-        key = self.session.generateKey(
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_SECRET_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_AES),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (PyKCS11.CKA_VALUE_LEN, 32),
-                (PyKCS11.CKA_ALLOWED_MECHANISMS, PyKCS11.packUlongArray(allowed)),
-            ]
-        )
+        try:
+            key = self.session.generateKey(
+                [
+                    (PyKCS11.CKA_CLASS, PyKCS11.CKO_SECRET_KEY),
+                    (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_AES),
+                    (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
+                    (PyKCS11.CKA_VALUE_LEN, 32),
+                    (
+                        PyKCS11.CKA_ALLOWED_MECHANISMS,
+                        PyKCS11.packUlongArray(allowed),
+                    ),
+                ]
+            )
+        except PyKCS11.PyKCS11Error as e:
+            if e.value in (
+                PyKCS11.CKR_ATTRIBUTE_TYPE_INVALID,
+                PyKCS11.CKR_TEMPLATE_INCONSISTENT,
+            ):
+                self.skipTest(f"the token rejects CKA_ALLOWED_MECHANISMS: {e}")
+            raise
         try:
             value = self.session.getAttributeValue(
                 key, [PyKCS11.CKA_ALLOWED_MECHANISMS]
