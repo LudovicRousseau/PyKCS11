@@ -1510,6 +1510,40 @@ class Session:
         s.ulDeviceError = sessioninfo.ulDeviceError
         return s
 
+    def getSessionValidationFlags(self, flagsType=CKS_LAST_VALIDATION_OK):
+        """
+        C_GetSessionValidationFlags (PKCS#11 3.2)
+
+        :param flagsType: the type of validation flags to get. The
+          default value is `CKS_LAST_VALIDATION_OK`
+        :type flagsType: integer
+        :return: the validation flags, as defined by the module's
+          validation authority
+        :rtype: integer
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+        """
+        tmp = 0
+        rv, flags = self.lib.C_GetSessionValidationFlags(self.session, flagsType, tmp)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return flags
+
+    def sessionCancel(self, flags):
+        """
+        C_SessionCancel (PKCS#11 3.0)
+
+        :param flags: the operations to cancel, a combination of
+          `CKF_ENCRYPT`, `CKF_DECRYPT`, `CKF_DIGEST`, `CKF_SIGN`,
+          `CKF_VERIFY`... (mechanism flags)
+        :type flags: integer
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.x interface
+        """
+        rv = self.lib.C_SessionCancel(self.session, flags)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
     def login(self, pin, user_type=CKU_USER):
         """
         C_Login
@@ -1522,6 +1556,26 @@ class Session:
         """
         pin1 = ckbytelist(pin)
         rv = self.lib.C_Login(self.session, user_type, pin1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+    def loginUser(self, pin, username, user_type=CKU_USER):
+        """
+        C_LoginUser (PKCS#11 3.0)
+
+        :param pin: the user's PIN or None for CKF_PROTECTED_AUTHENTICATION_PATH
+        :type pin: string
+        :param username: the user name
+        :type username: string
+        :param user_type: the user type. The default value is
+          CKU_USER. You may also use CKU_SO
+        :type user_type: integer
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.x interface
+        """
+        pin1 = ckbytelist(pin)
+        username1 = ckbytelist(username)
+        rv = self.lib.C_LoginUser(self.session, user_type, pin1, username1)
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
 
@@ -1689,6 +1743,90 @@ class Session:
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
         rv = self.lib.C_Verify(self.session, data1, signature)
+        if rv == CKR_OK:
+            return True
+        if rv == CKR_SIGNATURE_INVALID:
+            return False
+        raise PyKCS11Error(rv)
+
+    def verifySignature(self, key, data, signature, mecha=MechanismRSAPKCS1):
+        """
+        C_VerifySignatureInit/C_VerifySignature (PKCS#11 3.2)
+
+        Same result as :func:`verify`, but the signature is given to the
+        module before the data.
+
+        :param key: a key handle, obtained calling :func:`findObjects`.
+        :type key: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param data: the data that was signed
+        :type data:  (binary) string or list/tuple of bytes
+        :param signature: the signature to be verified
+        :type signature:  (binary) string or list/tuple of bytes
+        :param mecha: the signing mechanism to be used
+          (use `MechanismRSAPKCS1` for `CKM_RSA_PKCS`)
+        :type mecha: :class:`Mechanism`
+        :return: True if signature is valid, False otherwise
+        :rtype: bool
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        """
+        m = mecha.to_native()
+        data1 = ckbytelist(data)
+        signature1 = ckbytelist(signature)
+        rv = self.lib.C_VerifySignatureInit(self.session, m, key, signature1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        rv = self.lib.C_VerifySignature(self.session, data1)
+        if rv == CKR_OK:
+            return True
+        if rv == CKR_SIGNATURE_INVALID:
+            return False
+        raise PyKCS11Error(rv)
+
+    def verifySignatureInit(self, mech, key, signature):
+        """
+        C_VerifySignatureInit (PKCS#11 3.2)
+
+        Start a multi-part verification: give the data with
+        :func:`verifySignatureUpdate`, then get the result with
+        :func:`verifySignatureFinal`.
+
+        :param mech: the signing mechanism to be used
+        :type mech: instance of :class:`Mechanism`
+        :param key: a key handle
+        :type key: integer
+        :param signature: the signature to be verified
+        :type signature:  (binary) string or list/tuple of bytes
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+        """
+        m = mech.to_native()
+        signature1 = ckbytelist(signature)
+        rv = self.lib.C_VerifySignatureInit(self.session, m, key, signature1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+    def verifySignatureUpdate(self, data):
+        """
+        C_VerifySignatureUpdate (PKCS#11 3.2)
+
+        :param data: the next part of the data that was signed
+        :type data: (binary) string or list/tuple of bytes
+        """
+        data1 = ckbytelist(data)
+        rv = self.lib.C_VerifySignatureUpdate(self.session, data1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+    def verifySignatureFinal(self):
+        """
+        C_VerifySignatureFinal (PKCS#11 3.2)
+
+        :return: True if signature is valid, False otherwise
+        :rtype: bool
+        """
+        rv = self.lib.C_VerifySignatureFinal(self.session)
         if rv == CKR_OK:
             return True
         if rv == CKR_SIGNATURE_INVALID:
@@ -1905,6 +2043,81 @@ class Session:
         handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
         attrs = self._template2ckattrlist(template)
         rv = self.lib.C_UnwrapKey(self.session, m, unwrappingKey, data1, attrs, handle)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return handle
+
+    def wrapKeyAuthenticated(self, wrappingKey, key, associatedData, mecha):
+        """
+        C_WrapKeyAuthenticated (PKCS#11 3.2)
+
+        :param wrappingKey: a wrapping key handle
+        :type wrappingKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param key: a handle of the key to be wrapped
+        :type key: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param associatedData: data authenticated with the wrapped key,
+          needed again to unwrap it (may be empty)
+        :type associatedData: (binary) string or list/tuple of bytes
+        :param mecha: the authenticated encryption mechanism to be used
+          (for example `AES_GCM_Mechanism(...)`)
+        :type mecha: :class:`Mechanism`
+        :return: the wrapped key bytes
+        :rtype: ckbytelist
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        :note: the returned value is an instance of :class:`ckbytelist`.
+          You can easily convert it to a binary string with:
+          ``bytes(ckbytelistData)``
+
+        """
+        wrapped = ckbytelist()
+        native = mecha.to_native()
+        data1 = ckbytelist(associatedData)
+        # first call get wrapped size
+        rv = self.lib.C_WrapKeyAuthenticated(
+            self.session, native, wrappingKey, key, data1, wrapped
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        # second call get actual wrapped key data
+        rv = self.lib.C_WrapKeyAuthenticated(
+            self.session, native, wrappingKey, key, data1, wrapped
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return wrapped
+
+    def unwrapKeyAuthenticated(
+        self, unwrappingKey, wrappedKey, template, associatedData, mecha
+    ):
+        """
+        C_UnwrapKeyAuthenticated (PKCS#11 3.2)
+
+        :param unwrappingKey: the unwrapping key handle
+        :type unwrappingKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param wrappedKey: the bytes of the wrapped key
+        :type wrappedKey:  (binary) string or list/tuple of bytes
+        :param template: template for the unwrapped key
+        :param associatedData: the associated data given to
+          :func:`wrapKeyAuthenticated`
+        :type associatedData: (binary) string or list/tuple of bytes
+        :param mecha: the authenticated decryption mechanism to be used
+        :type mecha: :class:`Mechanism`
+        :return: the unwrapped key object
+        :rtype: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        """
+        m = mecha.to_native()
+        data1 = ckbytelist(wrappedKey)
+        data2 = ckbytelist(associatedData)
+        handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
+        attrs = self._template2ckattrlist(template)
+        rv = self.lib.C_UnwrapKeyAuthenticated(
+            self.session, m, unwrappingKey, data1, attrs, data2, handle
+        )
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
         return handle

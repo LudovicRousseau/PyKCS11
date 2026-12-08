@@ -332,4 +332,57 @@ public:
 		vector<unsigned char> Ciphertext,
 		CK_OBJECT_HANDLE & outhKey);
 
+	// signature given at init, result returned by C_VerifySignature or
+	// C_VerifySignatureFinal
+	CK_RV C_VerifySignatureInit(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hKey,
+		vector<unsigned char> inSignature);
+
+	CK_RV C_VerifySignature(
+		CK_SESSION_HANDLE hSession,
+		vector<unsigned char> inData);
+
+	CK_RV C_VerifySignatureUpdate(
+		CK_SESSION_HANDLE hSession,
+		vector<unsigned char> inData);
+
+	CK_RV C_VerifySignatureFinal(CK_SESSION_HANDLE hSession);
+
+	// call with an empty WrappedKey to get its size, as for C_WrapKey
+	CK_RV C_WrapKeyAuthenticated(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hWrappingKey,
+		CK_OBJECT_HANDLE hKey,
+		vector<unsigned char> AssociatedData,
+		vector<unsigned char> &WrappedKey);
+
+	CK_RV C_UnwrapKeyAuthenticated(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hUnwrappingKey,
+		vector<unsigned char> WrappedKey,
+		vector<CK_ATTRIBUTE_SMART> Template,
+		vector<unsigned char> AssociatedData,
+		CK_OBJECT_HANDLE & outhKey);
+
+	CK_RV C_GetSessionValidationFlags(
+		CK_SESSION_HANDLE hSession,
+		unsigned long type,
+		unsigned long * INOUT);
+
+	// PKCS#11 3.0 functions, through the 3.0 (or 3.2) function list from
+	// C_GetInterface; CKR_FUNCTION_NOT_SUPPORTED without a 3.x interface.
+	CK_RV C_LoginUser(
+		CK_SESSION_HANDLE hSession,
+		unsigned long userType,
+		vector<unsigned char> pin,
+		vector<unsigned char> username);
+
+	CK_RV C_SessionCancel(
+		CK_SESSION_HANDLE hSession,
+		unsigned long flags);
+
 };

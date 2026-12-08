@@ -1160,4 +1160,199 @@ CK_RV CPKCS11Lib::C_DecapsulateKey(
 	return rv;
 }
 
+CK_RV CPKCS11Lib::C_VerifySignatureInit(
+	CK_SESSION_HANDLE hSession,
+	CK_MECHANISM* pMechanism,
+	CK_OBJECT_HANDLE hKey,
+	vector<unsigned char> inSignature)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_VerifySignatureInit)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	if (!inSignature.size())
+		return CKR_ARGUMENTS_BAD;
+
+	CK_ULONG ulInSignatureLen = 0;
+	CK_BYTE* pInSignature = Vector2Buffer(inSignature, ulInSignatureLen);
+
+	rv = m_pFunc32->C_VerifySignatureInit(hSession, pMechanism,
+		(CK_OBJECT_HANDLE)hKey, pInSignature, ulInSignatureLen);
+
+	if (pInSignature)
+		delete []pInSignature;
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_VerifySignature(
+	CK_SESSION_HANDLE hSession,
+	vector<unsigned char> inData)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_VerifySignature)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	if (!inData.size())
+		return CKR_ARGUMENTS_BAD;
+
+	CK_ULONG ulInDataLen = 0;
+	CK_BYTE* pInData = Vector2Buffer(inData, ulInDataLen);
+
+	rv = m_pFunc32->C_VerifySignature(hSession, pInData, ulInDataLen);
+
+	if (pInData)
+		delete []pInData;
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_VerifySignatureUpdate(
+	CK_SESSION_HANDLE hSession,
+	vector<unsigned char> inData)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_VerifySignatureUpdate)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	if (!inData.size())
+		return CKR_ARGUMENTS_BAD;
+
+	CK_ULONG ulInDataLen = 0;
+	CK_BYTE* pInData = Vector2Buffer(inData, ulInDataLen);
+
+	rv = m_pFunc32->C_VerifySignatureUpdate(hSession, pInData, ulInDataLen);
+
+	if (pInData)
+		delete []pInData;
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_VerifySignatureFinal(CK_SESSION_HANDLE hSession)
+{
+	if (!m_pFunc32 || !m_pFunc32->C_VerifySignatureFinal)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	return m_pFunc32->C_VerifySignatureFinal(hSession);
+}
+
+CK_RV CPKCS11Lib::C_WrapKeyAuthenticated(
+	CK_SESSION_HANDLE hSession,
+	CK_MECHANISM* pMechanism,
+	CK_OBJECT_HANDLE hWrappingKey,
+	CK_OBJECT_HANDLE hKey,
+	vector<unsigned char> AssociatedData,
+	vector<unsigned char> &WrappedKey)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_WrapKeyAuthenticated)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+
+	CK_ULONG ulAssociatedDataLen = 0;
+	CK_BYTE* pAssociatedData = Vector2Buffer(AssociatedData, ulAssociatedDataLen);
+	CK_ULONG ulOutDataLen = 0;
+	CK_BYTE* pOutData = Vector2Buffer(WrappedKey, ulOutDataLen);
+
+	rv = m_pFunc32->C_WrapKeyAuthenticated(hSession, pMechanism,
+		(CK_OBJECT_HANDLE)hWrappingKey,
+		(CK_OBJECT_HANDLE)hKey,
+		pAssociatedData, ulAssociatedDataLen,
+		pOutData, &ulOutDataLen);
+	if (CKR_OK == rv)
+		Buffer2Vector(pOutData, ulOutDataLen, WrappedKey, true);
+	if (pOutData)
+		delete []pOutData;
+	if (pAssociatedData)
+		delete []pAssociatedData;
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_UnwrapKeyAuthenticated(
+	CK_SESSION_HANDLE hSession,
+	CK_MECHANISM* pMechanism,
+	CK_OBJECT_HANDLE hUnwrappingKey,
+	vector<unsigned char> WrappedKey,
+	vector<CK_ATTRIBUTE_SMART> Template,
+	vector<unsigned char> AssociatedData,
+	CK_OBJECT_HANDLE & outhKey)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_UnwrapKeyAuthenticated)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	if (!WrappedKey.size())
+		return CKR_ARGUMENTS_BAD;
+
+	CK_OBJECT_HANDLE hKey = static_cast<CK_OBJECT_HANDLE>(outhKey);
+	CK_ULONG ulInDataLen = 0;
+	CK_BYTE* pInData = Vector2Buffer(WrappedKey, ulInDataLen);
+	CK_ULONG ulAttributeCount = 0;
+	CK_ATTRIBUTE* pTemplate = AttrVector2Template(Template, ulAttributeCount);
+	CK_ULONG ulAssociatedDataLen = 0;
+	CK_BYTE* pAssociatedData = Vector2Buffer(AssociatedData, ulAssociatedDataLen);
+
+	rv = m_pFunc32->C_UnwrapKeyAuthenticated(hSession, pMechanism,
+		(CK_OBJECT_HANDLE)hUnwrappingKey,
+		pInData, ulInDataLen,
+		pTemplate, ulAttributeCount,
+		pAssociatedData, ulAssociatedDataLen,
+		&hKey);
+
+	if (pInData)
+		delete []pInData;
+	if (pTemplate)
+		DestroyTemplate(pTemplate, ulAttributeCount);
+	if (pAssociatedData)
+		delete []pAssociatedData;
+	outhKey = static_cast<CK_OBJECT_HANDLE>(hKey);
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_GetSessionValidationFlags(
+	CK_SESSION_HANDLE hSession,
+	unsigned long type,
+	unsigned long* pFlags)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_GetSessionValidationFlags)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	if (!pFlags)
+		return CKR_ARGUMENTS_BAD;
+
+	CK_FLAGS flags = 0;
+	rv = m_pFunc32->C_GetSessionValidationFlags(hSession,
+		(CK_SESSION_VALIDATION_FLAGS_TYPE)type, &flags);
+	if (CKR_OK == rv)
+		*pFlags = flags;
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_LoginUser(
+	CK_SESSION_HANDLE hSession,
+	unsigned long userType,
+	vector<unsigned char> pin,
+	vector<unsigned char> username)
+{
+	CK_RV rv;
+	if (!m_pFunc30 || !m_pFunc30->C_LoginUser)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+
+	CK_ULONG ulPinLen = 0;
+	CK_BYTE* pPin = Vector2Buffer(pin, ulPinLen);
+	CK_ULONG ulUsernameLen = 0;
+	CK_BYTE* pUsername = Vector2Buffer(username, ulUsernameLen);
+
+	rv = m_pFunc30->C_LoginUser(hSession, (CK_USER_TYPE)userType,
+		(CK_UTF8CHAR_PTR)pPin, ulPinLen,
+		(CK_UTF8CHAR_PTR)pUsername, ulUsernameLen);
+
+	if (pPin)
+		delete []pPin;
+	if (pUsername)
+		delete []pUsername;
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_SessionCancel(
+	CK_SESSION_HANDLE hSession,
+	unsigned long flags)
+{
+	if (!m_pFunc30 || !m_pFunc30->C_SessionCancel)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	return m_pFunc30->C_SessionCancel(hSession, (CK_FLAGS)flags);
+}
+
 ///////////////////////////////////////////////////////////////////////////////

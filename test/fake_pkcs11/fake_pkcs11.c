@@ -13,7 +13,9 @@
  *   mechanisms no PQC soft token implements yet (HashML-DSA...), read
  *   with fake_pkcs11_last_sign_init(). C_Sign returns "fake signature".
  * - what PyKCS11 passes to C_EncapsulateKey / C_DecapsulateKey (3.2 list
- *   only), read with fake_pkcs11_last_kem().
+ *   only), read with fake_pkcs11_last_kem();
+ * - what PyKCS11 passes to the other 3.x functions (3.2 list only), read
+ *   with fake_pkcs11_last_call().
  *
  * Functions that are not implemented return CKR_FUNCTION_NOT_SUPPORTED.
  *
@@ -334,6 +336,255 @@ static CK_RV impl_DecapsulateKey(CK_SESSION_HANDLE hSession,
 	return CKR_OK;
 }
 
+/* The other 3.x functions (C_VerifySignature*, C_WrapKeyAuthenticated,
+ * C_UnwrapKeyAuthenticated, C_GetSessionValidationFlags, C_LoginUser,
+ * C_SessionCancel) record their arguments in one structure, read with
+ * fake_pkcs11_last_call(). Fixed behaviour for the tests:
+ * - a signature "good" verifies (CKR_OK), "bad" does not
+ *   (CKR_SIGNATURE_INVALID), anything else gives CKR_DEVICE_ERROR;
+ * - C_WrapKeyAuthenticated returns "fake wrapped key";
+ * - C_UnwrapKeyAuthenticated creates key FAKE_UNWRAPPED_KEY;
+ * - C_GetSessionValidationFlags returns FAKE_VALIDATION_FLAGS for
+ *   CKS_LAST_VALIDATION_OK, CKR_ARGUMENTS_BAD for other types. */
+#define FAKE_WRAPPED_KEY "fake wrapped key"
+#define FAKE_UNWRAPPED_KEY 0x103
+#define FAKE_VALIDATION_FLAGS 0x5
+
+enum {
+	FAKE_CALL_NONE,
+	FAKE_CALL_VERIFY_SIGNATURE_INIT,
+	FAKE_CALL_VERIFY_SIGNATURE,
+	FAKE_CALL_VERIFY_SIGNATURE_UPDATE,
+	FAKE_CALL_VERIFY_SIGNATURE_FINAL,
+	FAKE_CALL_WRAP_KEY_AUTHENTICATED,
+	FAKE_CALL_UNWRAP_KEY_AUTHENTICATED,
+	FAKE_CALL_GET_SESSION_VALIDATION_FLAGS,
+	FAKE_CALL_LOGIN_USER,
+	FAKE_CALL_SESSION_CANCEL
+};
+
+typedef struct {
+	CK_ULONG function;          /* FAKE_CALL_* */
+	CK_MECHANISM_TYPE mechanism;
+	CK_OBJECT_HANDLE key1;      /* key, wrapping or unwrapping key */
+	CK_OBJECT_HANDLE key2;      /* key to wrap */
+	CK_ULONG value;             /* user type, flags, validation type */
+	CK_ULONG a_len;             /* signature, wrapped key or PIN */
+	CK_BYTE a[256];
+	CK_ULONG b_len;             /* data (all parts), associated data or user name */
+	CK_BYTE b[256];
+	CK_ULONG attr_count;
+	CK_ATTRIBUTE_TYPE attr_types[FAKE_KEM_MAX_ATTRS];
+	CK_ULONG size_queries;      /* C_WrapKeyAuthenticated with no buffer, total */
+} FAKE_LAST_CALL;
+
+static FAKE_LAST_CALL last_call;
+
+static void call_start(CK_ULONG function)
+{
+	CK_ULONG size_queries = last_call.size_queries;
+	memset(&last_call, 0, sizeof(last_call));
+	last_call.function = function;
+	last_call.size_queries = size_queries;
+}
+
+static void call_set(CK_BYTE *dst, CK_ULONG *pLen, const CK_BYTE *src,
+	CK_ULONG len)
+{
+	*pLen = len;
+	if (src && len <= 256)
+		memcpy(dst, src, len);
+}
+
+static void call_append_b(const CK_BYTE *src, CK_ULONG len)
+{
+	if (src && last_call.b_len + len <= sizeof(last_call.b))
+		memcpy(last_call.b + last_call.b_len, src, len);
+	last_call.b_len += len;
+}
+
+static void call_template(CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount)
+{
+	CK_ULONG i;
+	last_call.attr_count = ulCount;
+	for (i = 0; i < ulCount && i < FAKE_KEM_MAX_ATTRS; i++)
+		last_call.attr_types[i] = pTemplate[i].type;
+}
+
+static CK_RV session_ok(CK_SESSION_HANDLE hSession)
+{
+	if (!initialized)
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (hSession != FAKE_SESSION_HANDLE)
+		return CKR_SESSION_HANDLE_INVALID;
+	return CKR_OK;
+}
+
+/* signature given to the last C_VerifySignatureInit */
+static CK_BYTE verify_signature[256];
+static CK_ULONG verify_signature_len = 0;
+
+static CK_RV verify_result(void)
+{
+	if (verify_signature_len == 4 && !memcmp(verify_signature, "good", 4))
+		return CKR_OK;
+	if (verify_signature_len == 3 && !memcmp(verify_signature, "bad", 3))
+		return CKR_SIGNATURE_INVALID;
+	return CKR_DEVICE_ERROR;
+}
+
+static CK_RV impl_VerifySignatureInit(CK_SESSION_HANDLE hSession,
+	CK_MECHANISM *pMechanism, CK_OBJECT_HANDLE hKey, CK_BYTE *pSignature,
+	CK_ULONG ulSignatureLen)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	if (pMechanism == NULL || pSignature == NULL
+		|| ulSignatureLen > sizeof(verify_signature))
+		return CKR_ARGUMENTS_BAD;
+	call_start(FAKE_CALL_VERIFY_SIGNATURE_INIT);
+	last_call.mechanism = pMechanism->mechanism;
+	last_call.key1 = hKey;
+	call_set(last_call.a, &last_call.a_len, pSignature, ulSignatureLen);
+	memcpy(verify_signature, pSignature, ulSignatureLen);
+	verify_signature_len = ulSignatureLen;
+	return CKR_OK;
+}
+
+static CK_RV impl_VerifySignature(CK_SESSION_HANDLE hSession, CK_BYTE *pData,
+	CK_ULONG ulDataLen)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	/* keeps the fields of C_VerifySignatureInit, adds the data */
+	last_call.function = FAKE_CALL_VERIFY_SIGNATURE;
+	last_call.b_len = 0;
+	call_append_b(pData, ulDataLen);
+	return verify_result();
+}
+
+static CK_RV impl_VerifySignatureUpdate(CK_SESSION_HANDLE hSession,
+	CK_BYTE *pPart, CK_ULONG ulPartLen)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	last_call.function = FAKE_CALL_VERIFY_SIGNATURE_UPDATE;
+	call_append_b(pPart, ulPartLen);
+	return CKR_OK;
+}
+
+static CK_RV impl_VerifySignatureFinal(CK_SESSION_HANDLE hSession)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	last_call.function = FAKE_CALL_VERIFY_SIGNATURE_FINAL;
+	return verify_result();
+}
+
+static CK_RV impl_WrapKeyAuthenticated(CK_SESSION_HANDLE hSession,
+	CK_MECHANISM *pMechanism, CK_OBJECT_HANDLE hWrappingKey,
+	CK_OBJECT_HANDLE hKey, CK_BYTE *pAssociatedData,
+	CK_ULONG ulAssociatedDataLen, CK_BYTE *pWrappedKey,
+	CK_ULONG *pulWrappedKeyLen)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	if (pMechanism == NULL || pulWrappedKeyLen == NULL
+		|| (ulAssociatedDataLen && pAssociatedData == NULL))
+		return CKR_ARGUMENTS_BAD;
+	call_start(FAKE_CALL_WRAP_KEY_AUTHENTICATED);
+	last_call.mechanism = pMechanism->mechanism;
+	last_call.key1 = hWrappingKey;
+	last_call.key2 = hKey;
+	call_set(last_call.b, &last_call.b_len, pAssociatedData,
+		ulAssociatedDataLen);
+	if (pWrappedKey == NULL)
+	{
+		last_call.size_queries++;
+		*pulWrappedKeyLen = sizeof(FAKE_WRAPPED_KEY) - 1;
+		return CKR_OK;
+	}
+	if (*pulWrappedKeyLen < sizeof(FAKE_WRAPPED_KEY) - 1)
+	{
+		*pulWrappedKeyLen = sizeof(FAKE_WRAPPED_KEY) - 1;
+		return CKR_BUFFER_TOO_SMALL;
+	}
+	memcpy(pWrappedKey, FAKE_WRAPPED_KEY, sizeof(FAKE_WRAPPED_KEY) - 1);
+	*pulWrappedKeyLen = sizeof(FAKE_WRAPPED_KEY) - 1;
+	return CKR_OK;
+}
+
+static CK_RV impl_UnwrapKeyAuthenticated(CK_SESSION_HANDLE hSession,
+	CK_MECHANISM *pMechanism, CK_OBJECT_HANDLE hUnwrappingKey,
+	CK_BYTE *pWrappedKey, CK_ULONG ulWrappedKeyLen, CK_ATTRIBUTE *pTemplate,
+	CK_ULONG ulAttributeCount, CK_BYTE *pAssociatedData,
+	CK_ULONG ulAssociatedDataLen, CK_OBJECT_HANDLE *phKey)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	if (pMechanism == NULL || pWrappedKey == NULL || phKey == NULL
+		|| (ulAttributeCount && pTemplate == NULL)
+		|| (ulAssociatedDataLen && pAssociatedData == NULL))
+		return CKR_ARGUMENTS_BAD;
+	call_start(FAKE_CALL_UNWRAP_KEY_AUTHENTICATED);
+	last_call.mechanism = pMechanism->mechanism;
+	last_call.key1 = hUnwrappingKey;
+	call_set(last_call.a, &last_call.a_len, pWrappedKey, ulWrappedKeyLen);
+	call_set(last_call.b, &last_call.b_len, pAssociatedData,
+		ulAssociatedDataLen);
+	call_template(pTemplate, ulAttributeCount);
+	*phKey = FAKE_UNWRAPPED_KEY;
+	return CKR_OK;
+}
+
+static CK_RV impl_GetSessionValidationFlags(CK_SESSION_HANDLE hSession,
+	CK_SESSION_VALIDATION_FLAGS_TYPE type, CK_FLAGS *pFlags)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	if (pFlags == NULL)
+		return CKR_ARGUMENTS_BAD;
+	call_start(FAKE_CALL_GET_SESSION_VALIDATION_FLAGS);
+	last_call.value = type;
+	if (type != CKS_LAST_VALIDATION_OK)
+		return CKR_ARGUMENTS_BAD;
+	*pFlags = FAKE_VALIDATION_FLAGS;
+	return CKR_OK;
+}
+
+static CK_RV impl_LoginUser(CK_SESSION_HANDLE hSession, CK_USER_TYPE userType,
+	CK_UTF8CHAR *pPin, CK_ULONG ulPinLen, CK_UTF8CHAR *pUsername,
+	CK_ULONG ulUsernameLen)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	if ((ulPinLen && pPin == NULL) || (ulUsernameLen && pUsername == NULL))
+		return CKR_ARGUMENTS_BAD;
+	call_start(FAKE_CALL_LOGIN_USER);
+	last_call.value = userType;
+	call_set(last_call.a, &last_call.a_len, pPin, ulPinLen);
+	call_set(last_call.b, &last_call.b_len, pUsername, ulUsernameLen);
+	return CKR_OK;
+}
+
+static CK_RV impl_SessionCancel(CK_SESSION_HANDLE hSession, CK_FLAGS flags)
+{
+	CK_RV rv = session_ok(hSession);
+	if (rv != CKR_OK)
+		return rv;
+	call_start(FAKE_CALL_SESSION_CANCEL);
+	last_call.value = flags;
+	return CKR_OK;
+}
+
 /* ---------- one counting wrapper per list and function ---------- */
 
 #define WRAP(name, counter, params, args) \
@@ -373,6 +624,30 @@ WRAP(DecapsulateKey, calls_32,
 	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c, CK_ATTRIBUTE *d,
 	CK_ULONG e, CK_BYTE *f, CK_ULONG g, CK_OBJECT_HANDLE *h),
 	(a, b, c, d, e, f, g, h))
+WRAP(VerifySignatureInit, calls_32,
+	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c, CK_BYTE *d,
+	CK_ULONG e), (a, b, c, d, e))
+WRAP(VerifySignature, calls_32,
+	(CK_SESSION_HANDLE a, CK_BYTE *b, CK_ULONG c), (a, b, c))
+WRAP(VerifySignatureUpdate, calls_32,
+	(CK_SESSION_HANDLE a, CK_BYTE *b, CK_ULONG c), (a, b, c))
+WRAP(VerifySignatureFinal, calls_32, (CK_SESSION_HANDLE a), (a))
+WRAP(WrapKeyAuthenticated, calls_32,
+	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c,
+	CK_OBJECT_HANDLE d, CK_BYTE *e, CK_ULONG f, CK_BYTE *g, CK_ULONG *h),
+	(a, b, c, d, e, f, g, h))
+WRAP(UnwrapKeyAuthenticated, calls_32,
+	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c, CK_BYTE *d,
+	CK_ULONG e, CK_ATTRIBUTE *f, CK_ULONG g, CK_BYTE *h, CK_ULONG i,
+	CK_OBJECT_HANDLE *j),
+	(a, b, c, d, e, f, g, h, i, j))
+WRAP(GetSessionValidationFlags, calls_32,
+	(CK_SESSION_HANDLE a, CK_SESSION_VALIDATION_FLAGS_TYPE b, CK_FLAGS *c),
+	(a, b, c))
+WRAP(LoginUser, calls_32,
+	(CK_SESSION_HANDLE a, CK_USER_TYPE b, CK_UTF8CHAR *c, CK_ULONG d,
+	CK_UTF8CHAR *e, CK_ULONG f), (a, b, c, d, e, f))
+WRAP(SessionCancel, calls_32, (CK_SESSION_HANDLE a, CK_FLAGS b), (a, b))
 
 /*
  * Every entry that is not implemented points to one of these. They are
@@ -441,6 +716,15 @@ static void init_lists(void)
 	SET_BOTH(Sign)
 	list_32.C_EncapsulateKey = calls_32_EncapsulateKey;
 	list_32.C_DecapsulateKey = calls_32_DecapsulateKey;
+	list_32.C_VerifySignatureInit = calls_32_VerifySignatureInit;
+	list_32.C_VerifySignature = calls_32_VerifySignature;
+	list_32.C_VerifySignatureUpdate = calls_32_VerifySignatureUpdate;
+	list_32.C_VerifySignatureFinal = calls_32_VerifySignatureFinal;
+	list_32.C_WrapKeyAuthenticated = calls_32_WrapKeyAuthenticated;
+	list_32.C_UnwrapKeyAuthenticated = calls_32_UnwrapKeyAuthenticated;
+	list_32.C_GetSessionValidationFlags = calls_32_GetSessionValidationFlags;
+	list_32.C_LoginUser = calls_32_LoginUser;
+	list_32.C_SessionCancel = calls_32_SessionCancel;
 
 	list_240.C_GetFunctionList = C_GetFunctionList;
 	list_32.C_GetFunctionList = C_GetFunctionList;
@@ -566,4 +850,11 @@ void fake_pkcs11_last_kem(CK_MECHANISM_TYPE *pMechanism, CK_OBJECT_HANDLE *pKey,
 	if (kem_ciphertext_len <= sizeof(kem_ciphertext))
 		memcpy(pCiphertext, kem_ciphertext, kem_ciphertext_len);
 	*pSizeQueries = kem_size_queries;
+}
+
+/* Test hook: copy of the record of the last call to one of the other 3.x
+ * functions (FAKE_LAST_CALL). */
+void fake_pkcs11_last_call(FAKE_LAST_CALL *pLastCall)
+{
+	*pLastCall = last_call;
 }
