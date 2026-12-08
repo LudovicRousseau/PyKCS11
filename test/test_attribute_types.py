@@ -39,14 +39,6 @@ BINARY_ATTRIBUTES = (
     "CKA_ALLOWED_MECHANISMS",
 )
 
-# attribute lists typed in Python (encoding) only; the C++ reader keeps
-# returning them as binary data, as for every attribute list
-PYTHON_ONLY_ATTRIBUTE_LISTS = (
-    "CKA_DERIVE_TEMPLATE",
-    "CKA_ENCAPSULATE_TEMPLATE",
-    "CKA_DECAPSULATE_TEMPLATE",
-)
-
 
 def ck_ulong(value):
     return struct.pack("=L" if ctypes.sizeof(ctypes.c_ulong) == 4 else "=Q", value)
@@ -97,15 +89,36 @@ class TestAttributeTypes(unittest.TestCase):
         ]
 
     def test_v3_attributes_classified(self):
+        # every PyKCS11 3.x attribute has exactly one type in the encoding
+        # tables, or is listed as binary on purpose
+        # pylint: disable=protected-access
+        tables = (
+            ("num", PyKCS11._V3_NUM_ATTRIBUTES),
+            ("bool", PyKCS11._V3_BOOL_ATTRIBUTES),
+            ("list", PyKCS11._V3_ATTRIBUTE_LIST_ATTRIBUTES),
+        )
         problems = []
         for name in v3_attribute_names():
-            kinds = self.kinds(getattr(PyKCS11.LowLevel, name))
+            value = getattr(PyKCS11.LowLevel, name)
+            kinds = [kind for kind, table in tables if value in table]
             if name in BINARY_ATTRIBUTES:
                 if kinds:
                     problems.append(f"{name} is listed as binary but typed {kinds}")
             elif len(kinds) != 1:
                 problems.append(f"{name} has types {kinds}")
         self.assertEqual(problems, [])
+
+    def test_v3_attributes_binary_for_type_queries(self):
+        # isNum()/isBool()/isString()/isAttributeList() answer as in
+        # PyKCS11 1.5.21: every PyKCS11 3.x attribute is binary
+        problems = [
+            f"{name} is typed {kinds}"
+            for name in v3_attribute_names()
+            if (kinds := self.kinds(getattr(PyKCS11.LowLevel, name)))
+        ]
+        self.assertEqual(problems, [])
+        for name in v3_attribute_names():
+            self.assertTrue(self.session.isBin(getattr(PyKCS11.LowLevel, name)), name)
 
     def test_python_and_cpp_tables_agree(self):
         problems = []
@@ -122,8 +135,7 @@ class TestAttributeTypes(unittest.TestCase):
                 if python(value) != cpp():
                     problems.append(f"{name}: {python.__name__} differs")
             if self.session.isAttributeList(value) != attr.IsAttributeList():
-                if name not in PYTHON_ONLY_ATTRIBUTE_LISTS:
-                    problems.append(f"{name}: isAttributeList differs")
+                problems.append(f"{name}: isAttributeList differs")
         self.assertEqual(problems, [])
 
     def encode(self, template):
@@ -134,7 +146,21 @@ class TestAttributeTypes(unittest.TestCase):
     def test_encode_num(self):
         t = self.encode([(PyKCS11.CKA_PARAMETER_SET, PyKCS11.CKP_ML_DSA_65)])
         self.assertEqual(bytes(t[0].GetBin()), ck_ulong(PyKCS11.CKP_ML_DSA_65))
-        self.assertEqual(t[0].GetNum(), PyKCS11.CKP_ML_DSA_65)
+
+    def test_decode(self):
+        # pylint: disable=protected-access
+        decode = PyKCS11._decodeV3
+        packed = PyKCS11.ckbytelist(ck_ulong(PyKCS11.CKP_ML_DSA_65))
+        self.assertEqual(
+            decode(PyKCS11.CKA_PARAMETER_SET, packed), PyKCS11.CKP_ML_DSA_65
+        )
+        self.assertIs(decode(PyKCS11.CKA_ENCAPSULATE, (1,)), True)
+        self.assertIs(decode(PyKCS11.CKA_ENCAPSULATE, (0,)), False)
+        # wrong size: 0 and False, as GetNum() and GetBool() do
+        self.assertEqual(decode(PyKCS11.CKA_PARAMETER_SET, (1, 2, 3)), 0)
+        self.assertIs(decode(PyKCS11.CKA_ENCAPSULATE, (1, 0)), False)
+        # other attributes are returned unchanged
+        self.assertEqual(decode(PyKCS11.CKA_HSS_LMS_TYPES, (5,)), (5,))
 
     def test_encode_num_legacy_bytes(self):
         # the only form that worked before CKA_PARAMETER_SET was typed
@@ -233,13 +259,21 @@ class TestAttributeTypesToken(unittest.TestCase):
             pub=[(PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE)],
             prv=[(PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE)],
         )
-        value = self.session.getAttributeValue(pub, [PyKCS11.CKA_PARAMETER_SET])
-        self.assertEqual(value, [PyKCS11.CKP_ML_DSA_65])
-        # binary value still available
-        raw = self.session.getAttributeValue(
-            pub, [PyKCS11.CKA_PARAMETER_SET], allAsBinary=True
+        value = self.session.getAttributeValue(
+            pub, [PyKCS11.CKA_PARAMETER_SET], typedV3=True
         )
-        self.assertEqual(bytes(raw[0]), ck_ulong(PyKCS11.CKP_ML_DSA_65))
+        self.assertEqual(value, [PyKCS11.CKP_ML_DSA_65])
+        # binary by default, as in PyKCS11 1.5.21, and with allAsBinary
+        for raw in (
+            self.session.getAttributeValue(pub, [PyKCS11.CKA_PARAMETER_SET]),
+            self.session.getAttributeValue(
+                pub, [PyKCS11.CKA_PARAMETER_SET], allAsBinary=True
+            ),
+            self.session.getAttributeValue(
+                pub, [PyKCS11.CKA_PARAMETER_SET], allAsBinary=True, typedV3=True
+            ),
+        ):
+            self.assertEqual(bytes(raw[0]), ck_ulong(PyKCS11.CKP_ML_DSA_65))
 
     def test_parameter_set_as_packed_bytes(self):
         # the form used before CKA_PARAMETER_SET was typed still works
@@ -251,7 +285,7 @@ class TestAttributeTypesToken(unittest.TestCase):
             prv=[(PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE)],
         )
         value = self.session.getAttributeValue(pub, [PyKCS11.CKA_PARAMETER_SET])
-        self.assertEqual(value, [PyKCS11.CKP_ML_DSA_44])
+        self.assertEqual(bytes(value[0]), ck_ulong(PyKCS11.CKP_ML_DSA_44))
 
     def test_encapsulate_decapsulate_bool(self):
         pub, prv = self.keypair(
@@ -263,12 +297,19 @@ class TestAttributeTypesToken(unittest.TestCase):
         )
         self.assertEqual(
             self.session.getAttributeValue(
-                pub, [PyKCS11.CKA_ENCAPSULATE, PyKCS11.CKA_PARAMETER_SET]
+                pub, [PyKCS11.CKA_ENCAPSULATE, PyKCS11.CKA_PARAMETER_SET], typedV3=True
             ),
             [True, PyKCS11.CKP_ML_KEM_768],
         )
         self.assertEqual(
-            self.session.getAttributeValue(prv, [PyKCS11.CKA_DECAPSULATE]), [True]
+            self.session.getAttributeValue(
+                prv, [PyKCS11.CKA_DECAPSULATE], typedV3=True
+            ),
+            [True],
+        )
+        # binary by default, as in PyKCS11 1.5.21
+        self.assertEqual(
+            self.session.getAttributeValue(prv, [PyKCS11.CKA_DECAPSULATE]), [(1,)]
         )
 
     def test_encapsulate_template_accepted(self):

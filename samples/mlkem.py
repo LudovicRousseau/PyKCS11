@@ -56,7 +56,9 @@ privTemplate = [
 pubKey, privKey = session.generateKeyPair(
     pubTemplate, privTemplate, PyKCS11.MechanismMLKEMGENERATEKEYPAIR
 )
-paramSet = session.getAttributeValue(pubKey, [PyKCS11.CKA_PARAMETER_SET])[0]
+paramSet = session.getAttributeValue(pubKey, [PyKCS11.CKA_PARAMETER_SET], typedV3=True)[
+    0
+]
 print("parameter set:", PyKCS11.CKP_ML_KEM[paramSet])
 
 # the shared secret becomes an AES-256 key that stays in the token

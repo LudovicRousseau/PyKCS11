@@ -53,7 +53,9 @@ privTemplate = [
 pubKey, privKey = session.generateKeyPair(
     pubTemplate, privTemplate, PyKCS11.MechanismMLDSAGENERATEKEYPAIR
 )
-paramSet = session.getAttributeValue(pubKey, [PyKCS11.CKA_PARAMETER_SET])[0]
+paramSet = session.getAttributeValue(pubKey, [PyKCS11.CKA_PARAMETER_SET], typedV3=True)[
+    0
+]
 print("parameter set:", PyKCS11.CKP_ML_DSA[paramSet])
 
 toSign = b"Hello world"

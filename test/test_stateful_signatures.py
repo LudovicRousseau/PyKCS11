@@ -103,10 +103,11 @@ class TestHSSEncoding(unittest.TestCase):
             PyKCS11.CKA_HSS_KEYS_REMAINING,
         ):
             with self.subTest(attr=PyKCS11.CKA[attr]):
-                self.assertTrue(self.session.isNum(attr))
+                # binary for the type queries, as in PyKCS11 1.5.21
+                self.assertTrue(self.session.isBin(attr))
+                # an int value is encoded as a CK_ULONG
                 t = self.encode([(attr, 3)])
-                self.assertTrue(t[0].IsNum())
-                self.assertEqual(t[0].GetNum(), 3)
+                self.assertEqual(bytes(t[0].GetBin()), ulong_array([3]))
 
     def test_numeric_attribute_legacy_binary(self):
         # in PyKCS11 1.5.21 the only way to set these was a packed CK_ULONG
@@ -234,9 +235,10 @@ class TestHSSFake(FakeStatefulBase):
                 PyKCS11.CKA_HSS_LMOTS_TYPE,
                 PyKCS11.CKA_VALUE,
             ],
+            typedV3=True,
         )
         self.assertEqual(key_type, PyKCS11.CKK_HSS)
-        # D-7: the HSS numeric attributes read back as int
+        # typedV3=True: the HSS numeric attributes read back as int
         for v in (levels, lms, lmots):
             self.assertIsInstance(v, int)
         self.assertEqual(levels, 2)
@@ -255,9 +257,10 @@ class TestHSSFake(FakeStatefulBase):
                 PyKCS11.CKA_HSS_LMOTS_TYPES,
                 PyKCS11.CKA_HSS_KEYS_REMAINING,
             ],
+            typedV3=True,
         )
         self.assertEqual(levels, 2)
-        # binary data, as isBin() says, in the native CK_ULONG layout
+        # the CK_ULONG arrays stay binary data, in the native layout
         self.assertEqual(bytes(lms), ulong_array(self.LMS))
         self.assertEqual(bytes(lmots), ulong_array(self.LMOTS))
         self.assertEqual(from_ulong_array(lms), self.LMS)
@@ -266,7 +269,9 @@ class TestHSSFake(FakeStatefulBase):
         self.assertEqual(remaining, FAKE_STATEFUL_SIGNATURES)
 
     def test_read_types_match_type_tables(self):
-        # isNum() means int, isBool() means bool, isBin() means bytes
+        # by default isNum() means int, isBool() means bool and isBin()
+        # means bytes, as in PyKCS11 1.5.21; typedV3=True decodes the
+        # PKCS#11 3.x numeric attributes as int
         pub, priv = self.keypair()
         for key, attrs in (
             (
@@ -300,6 +305,20 @@ class TestHSSFake(FakeStatefulBase):
                         self.assertTrue(self.session.isBin(attr))
                         self.assertIsInstance(value, tuple)
                         self.assertTrue(all(0 <= b <= 255 for b in value))
+            typed = self.session.getAttributeValue(key, attrs, typedV3=True)
+            for attr, value in zip(attrs, typed):
+                with self.subTest(attr=PyKCS11.CKA[attr], typedV3=True):
+                    # pylint: disable=protected-access
+                    if self.session.isBool(attr) or attr in (
+                        PyKCS11._V3_BOOL_ATTRIBUTES
+                    ):
+                        self.assertIsInstance(value, bool)
+                    elif self.session.isNum(attr) or attr in (
+                        PyKCS11._V3_NUM_ATTRIBUTES
+                    ):
+                        self.assertIsInstance(value, int)
+                    else:
+                        self.assertIsInstance(value, tuple)
 
     def test_private_value_sensitive(self):
         _, priv = self.keypair()
@@ -319,7 +338,9 @@ class TestHSSFake(FakeStatefulBase):
         self.assertIsNone(value)
 
     def keys_remaining(self, priv):
-        return self.session.getAttributeValue(priv, [PyKCS11.CKA_HSS_KEYS_REMAINING])[0]
+        return self.session.getAttributeValue(
+            priv, [PyKCS11.CKA_HSS_KEYS_REMAINING], typedV3=True
+        )[0]
 
     def test_sign_uses_one_time_keys(self):
         _, priv = self.keypair()
@@ -370,7 +391,7 @@ class TestHSS(unittest.TestCase):
         )
         try:
             remaining = self.session.getAttributeValue(
-                priv, [PyKCS11.CKA_HSS_KEYS_REMAINING]
+                priv, [PyKCS11.CKA_HSS_KEYS_REMAINING], typedV3=True
             )[0]
             self.assertIsInstance(remaining, int)
             data = b"stateful hash-based signature"
@@ -379,9 +400,9 @@ class TestHSS(unittest.TestCase):
                 self.session.verify(pub, data, signature, PyKCS11.MechanismHSS)
             )
             self.assertEqual(
-                self.session.getAttributeValue(priv, [PyKCS11.CKA_HSS_KEYS_REMAINING])[
-                    0
-                ],
+                self.session.getAttributeValue(
+                    priv, [PyKCS11.CKA_HSS_KEYS_REMAINING], typedV3=True
+                )[0],
                 remaining - 1,
             )
         finally:
@@ -457,8 +478,7 @@ class TestXMSSEncoding(unittest.TestCase):
         t = session._template2ckattrlist(  # pylint: disable=protected-access
             [(PyKCS11.CKA_PARAMETER_SET, XMSS_SHA2_10_256)]
         )
-        self.assertTrue(t[0].IsNum())
-        self.assertEqual(t[0].GetNum(), XMSS_SHA2_10_256)
+        self.assertEqual(bytes(t[0].GetBin()), ulong_array([XMSS_SHA2_10_256]))
 
 
 class TestXMSSFake(FakeStatefulBase):
@@ -525,9 +545,10 @@ class TestXMSSFake(FakeStatefulBase):
                         PyKCS11.CKA_PARAMETER_SET,
                         PyKCS11.CKA_VALUE,
                     ],
+                    typedV3=True,
                 )
                 self.assertEqual(read_type, key_type)
-                # D-7: CKA_PARAMETER_SET reads back as int
+                # typedV3=True: CKA_PARAMETER_SET reads back as int
                 self.assertIsInstance(read_set, int)
                 self.assertEqual(read_set, parameter_set)
                 self.assertEqual(bytes(value), b"fake stateful public key")
@@ -545,7 +566,8 @@ class TestXMSSFake(FakeStatefulBase):
                         ],
                     )
                 )
-                self.assertEqual(priv_set, parameter_set)
+                # binary by default, as in PyKCS11 1.5.21
+                self.assertEqual(bytes(priv_set), ulong_array([parameter_set]))
                 self.assertIs(sensitive, True)
                 self.assertIs(extractable, False)
                 self.assertIsNone(priv_value)
@@ -554,12 +576,21 @@ class TestXMSSFake(FakeStatefulBase):
         _, priv = self.keypair(
             PyKCS11.MechanismXMSSGENERATEKEYPAIR, PyKCS11.CKK_XMSS, XMSS_SHA2_10_256
         )
-        # CKR_ATTRIBUTE_TYPE_INVALID: getAttributeValue_fragmented gives None
+        # CKR_ATTRIBUTE_TYPE_INVALID: getAttributeValue_fragmented gives None,
+        # and passes typedV3 on
+        self.assertEqual(
+            self.session.getAttributeValue(
+                priv,
+                [PyKCS11.CKA_HSS_LEVELS, PyKCS11.CKA_PARAMETER_SET],
+                typedV3=True,
+            ),
+            [None, XMSS_SHA2_10_256],
+        )
         self.assertEqual(
             self.session.getAttributeValue(
                 priv, [PyKCS11.CKA_HSS_LEVELS, PyKCS11.CKA_PARAMETER_SET]
             ),
-            [None, XMSS_SHA2_10_256],
+            [None, tuple(ulong_array([XMSS_SHA2_10_256]))],
         )
 
     def test_sign_uses_one_time_keys(self):

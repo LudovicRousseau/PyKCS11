@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301 USA.
 # pylint: disable=too-many-lines
 
 import os
+import struct
 import threading
 
 import PyKCS11.LowLevel
@@ -1461,6 +1462,38 @@ _V3_ATTRIBUTE_LIST_ATTRIBUTES = (
     CKA_DECAPSULATE_TEMPLATE,
 )
 
+# The three tables above are used to encode template values and, with
+# getAttributeValue(..., typedV3=True), to decode read values. They are not
+# in isNum(), isBool(), isAttributeList() or the C++ CK_ATTRIBUTE_SMART type
+# tables: for those, and for a default getAttributeValue(), these
+# attributes stay binary data as in PyKCS11 1.5.21.
+
+
+def _isV3Typed(p11_type):
+    """
+    is the type a PKCS#11 3.x numeric or boolean attribute?
+    """
+    return p11_type in _V3_NUM_ATTRIBUTES or p11_type in _V3_BOOL_ATTRIBUTES
+
+
+def _decodeV3(p11_type, value):
+    """
+    decode a PKCS#11 3.x numeric or boolean attribute read as binary data
+
+    Same rules as ``CK_ATTRIBUTE_SMART.GetNum()`` and ``GetBool()`` for
+    the PKCS#11 2.40 attributes: a value of the wrong size gives 0 or
+    False. Other attributes are returned unchanged.
+    """
+    if p11_type in _V3_NUM_ATTRIBUTES:
+        if len(value) != struct.calcsize("L"):
+            return 0
+        return struct.unpack("L", bytes(value))[0]
+    if p11_type in _V3_BOOL_ATTRIBUTES:
+        if len(value) != 1:
+            return False
+        return value[0] != CK_FALSE
+    return value
+
 
 def _isV3LegacyBinary(p11_type, value):
     """
@@ -2264,8 +2297,6 @@ class Session:
             CKA_VALUE_LEN,
         ):
             return True
-        if p11_type in _V3_NUM_ATTRIBUTES:
-            return True
         return False
 
     def isString(self, p11_type):
@@ -2313,8 +2344,6 @@ class Session:
             CKA_WRAP_WITH_TRUSTED,
         ):
             return True
-        if p11_type in _V3_BOOL_ATTRIBUTES:
-            return True
         return False
 
     def isBin(self, p11_type):
@@ -2339,26 +2368,31 @@ class Session:
         """
         if p11_type in (CKA_WRAP_TEMPLATE, CKA_UNWRAP_TEMPLATE):
             return True
-        if p11_type in _V3_ATTRIBUTE_LIST_ATTRIBUTES:
-            return True
         return False
 
     def _template2ckattrlist(self, template):
         t = PyKCS11.LowLevel.ckattrlist(len(template))
         for x, attr in enumerate(template):
-            # PKCS#11 3.x attributes were encoded as binary data before they
-            # were added to isNum()/isBool()/isAttributeList(). Keep that
-            # encoding for binary values so existing templates still work.
-            legacyBin = _isV3LegacyBinary(attr[0], attr[1])
-            if not legacyBin and self.isNum(attr[0]):
+            # PKCS#11 3.x numeric, boolean and template attributes are
+            # binary for isNum()/isBool()/isAttributeList(). An int, bool or
+            # attribute list value for them is encoded with their type; a
+            # binary value keeps the binary encoding, as in 1.5.21.
+            v3Typed = not _isV3LegacyBinary(attr[0], attr[1])
+            if v3Typed and attr[0] in _V3_NUM_ATTRIBUTES:
                 t[x].SetNum(attr[0], int(attr[1]))
-            elif not legacyBin and self.isString(attr[0]):
-                t[x].SetString(attr[0], str(attr[1]))
-            elif not legacyBin and self.isBool(attr[0]):
+            elif v3Typed and attr[0] in _V3_BOOL_ATTRIBUTES:
                 t[x].SetBool(attr[0], attr[1] == CK_TRUE)
-            elif not legacyBin and self.isAttributeList(attr[0]):
+            elif v3Typed and attr[0] in _V3_ATTRIBUTE_LIST_ATTRIBUTES:
                 t[x].SetList(attr[0], self._template2ckattrlist(attr[1]))
-            elif legacyBin or self.isBin(attr[0]):
+            elif self.isNum(attr[0]):
+                t[x].SetNum(attr[0], int(attr[1]))
+            elif self.isString(attr[0]):
+                t[x].SetString(attr[0], str(attr[1]))
+            elif self.isBool(attr[0]):
+                t[x].SetBool(attr[0], attr[1] == CK_TRUE)
+            elif self.isAttributeList(attr[0]):
+                t[x].SetList(attr[0], self._template2ckattrlist(attr[1]))
+            elif self.isBin(attr[0]):
                 attrBin = attr[1]
                 attrStr = attr[1]
                 if isinstance(attr[1], int):
@@ -2416,8 +2450,9 @@ class Session:
           binary data in the native ``CK_ULONG`` layout, for example
           ``bytes((ctypes.c_ulong * 2)(5, 5))``, and read back as bytes.
           ``CKA_HSS_KEYS_REMAINING`` gives the number of signatures left
-          and :func:`sign` fails with ``CKR_KEY_EXHAUSTED`` when none are
-          left.
+          (read it as an int with ``getAttributeValue(...,
+          typedV3=True)``) and :func:`sign` fails with
+          ``CKR_KEY_EXHAUSTED`` when none are left.
 
           XMSS and XMSS^MT: the RFC 8391 parameter set is given as an int
           in ``CKA_PARAMETER_SET`` of the public key template.
@@ -2473,7 +2508,7 @@ class Session:
             raise PyKCS11Error(rv)
         return res
 
-    def getAttributeValue(self, obj_id, attr, allAsBinary=False):
+    def getAttributeValue(self, obj_id, attr, allAsBinary=False, typedV3=False):
         """
         C_GetAttributeValue
 
@@ -2483,6 +2518,12 @@ class Session:
         :type attr: list
         :param allAsBinary: return all values as binary data; default is False.
         :type allAsBinary: Boolean
+        :param typedV3: also convert the PKCS#11 3.x numeric and boolean
+          attributes (``CKA_PARAMETER_SET``, ``CKA_ENCAPSULATE``,
+          ``CKA_HSS_KEYS_REMAINING``...) to int and bool; default is False,
+          which returns them as binary data, as in PyKCS11 1.5.21.
+          Ignored when allAsBinary is True.
+        :type typedV3: Boolean
         :return: a list of values corresponding to the list of attributes
         :rtype: list
 
@@ -2509,7 +2550,7 @@ class Session:
             CKR_ATTRIBUTE_SENSITIVE,
             CKR_ARGUMENTS_BAD,
         ):
-            return self.getAttributeValue_fragmented(obj_id, attr, allAsBinary)
+            return self.getAttributeValue_fragmented(obj_id, attr, allAsBinary, typedV3)
 
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
@@ -2522,6 +2563,8 @@ class Session:
         for x in range(len(attr)):
             if allAsBinary:
                 res.append(valTemplate[x].GetBin())
+            elif typedV3 and _isV3Typed(attr[x]):
+                res.append(_decodeV3(attr[x], valTemplate[x].GetBin()))
             elif valTemplate[x].IsNum():
                 res.append(valTemplate[x].GetNum())
             elif valTemplate[x].IsBool():
@@ -2535,7 +2578,9 @@ class Session:
 
         return res
 
-    def getAttributeValue_fragmented(self, obj_id, attr, allAsBinary=False):
+    def getAttributeValue_fragmented(
+        self, obj_id, attr, allAsBinary=False, typedV3=False
+    ):
         """
         Same as :func:`getAttributeValue` except that when some attribute
         is sensitive or unknown an empty value (None) is returned.
@@ -2571,6 +2616,8 @@ class Session:
 
             if allAsBinary:
                 res.append(valTemplate[0].GetBin())
+            elif typedV3 and _isV3Typed(elt):
+                res.append(_decodeV3(elt, valTemplate[0].GetBin()))
             elif valTemplate[0].IsNum():
                 res.append(valTemplate[0].GetNum())
             elif valTemplate[0].IsBool():
