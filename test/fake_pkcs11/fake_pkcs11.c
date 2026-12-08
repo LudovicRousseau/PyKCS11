@@ -15,7 +15,10 @@
  * - what PyKCS11 passes to C_EncapsulateKey / C_DecapsulateKey (3.2 list
  *   only), read with fake_pkcs11_last_kem();
  * - what PyKCS11 passes to the other 3.x functions (3.2 list only), read
- *   with fake_pkcs11_last_call().
+ *   with fake_pkcs11_last_call();
+ * - how PyKCS11 generates and uses HSS keys (C_GenerateKeyPair,
+ *   C_GetAttributeValue and C_Sign with CKM_HSS), read with
+ *   fake_pkcs11_last_hss().
  *
  * Functions that are not implemented return CKR_FUNCTION_NOT_SUPPORTED.
  *
@@ -184,6 +187,37 @@ static CK_RV impl_CloseAllSessions(CK_SLOT_ID slotID)
 	return CKR_OK;
 }
 
+/* HSS (stateful hash-based signatures). C_GenerateKeyPair accepts only
+ * CKM_HSS_KEY_PAIR_GEN: it checks the HSS attributes of the private key
+ * template the way a token would, records them (read with
+ * fake_pkcs11_last_hss()) and creates FAKE_HSS_PUBLIC_KEY and
+ * FAKE_HSS_PRIVATE_KEY with FAKE_HSS_SIGNATURES one-time keys. Each
+ * C_Sign with CKM_HSS that returns a signature uses one; C_Sign returns
+ * CKR_KEY_EXHAUSTED when none are left. C_GetAttributeValue returns the
+ * attributes of these two keys. */
+#define FAKE_HSS_PUBLIC_KEY 0x201
+#define FAKE_HSS_PRIVATE_KEY 0x202
+#define FAKE_HSS_SIGNATURES 2
+#define FAKE_HSS_MAX_LEVELS 8
+#define FAKE_HSS_MAX_ATTRS 16
+#define FAKE_HSS_PUBLIC_VALUE "fake hss public key"
+
+typedef struct {
+	CK_MECHANISM_TYPE mechanism;
+	CK_ULONG pub_count;
+	CK_ATTRIBUTE_TYPE pub_types[FAKE_HSS_MAX_ATTRS];
+	CK_ULONG priv_count;
+	CK_ATTRIBUTE_TYPE priv_types[FAKE_HSS_MAX_ATTRS];
+	CK_ULONG levels;
+	CK_ULONG lms_types[FAKE_HSS_MAX_LEVELS];
+	CK_ULONG lmots_types[FAKE_HSS_MAX_LEVELS];
+	CK_ULONG keys_remaining;
+	CK_ULONG signatures;        /* C_Sign calls that used a one-time key */
+} FAKE_HSS;
+
+static FAKE_HSS hss;
+static CK_OBJECT_HANDLE last_sign_key = 0;
+
 /* Last mechanism given to C_SignInit, for the mechanism parameter tests.
  * CK_SIGN_ADDITIONAL_CONTEXT and CK_HASH_SIGN_ADDITIONAL_CONTEXT are
  * decoded field by field so a test can check what PyKCS11 passed. */
@@ -199,7 +233,6 @@ static CK_ULONG last_hash = 0;
 static CK_RV impl_SignInit(CK_SESSION_HANDLE hSession, CK_MECHANISM *pMechanism,
 	CK_OBJECT_HANDLE hKey)
 {
-	(void)hKey;
 	if (!initialized)
 		return CKR_CRYPTOKI_NOT_INITIALIZED;
 	if (hSession != FAKE_SESSION_HANDLE)
@@ -207,6 +240,7 @@ static CK_RV impl_SignInit(CK_SESSION_HANDLE hSession, CK_MECHANISM *pMechanism,
 	if (pMechanism == NULL)
 		return CKR_ARGUMENTS_BAD;
 
+	last_sign_key = hKey;
 	last_mechanism = pMechanism->mechanism;
 	last_param_len = pMechanism->ulParameterLen;
 	last_hedge = 0;
@@ -240,6 +274,13 @@ static CK_RV impl_Sign(CK_SESSION_HANDLE hSession, CK_BYTE *pData,
 		return CKR_SESSION_HANDLE_INVALID;
 	if (pulSignatureLen == NULL)
 		return CKR_ARGUMENTS_BAD;
+	if (last_mechanism == CKM_HSS)
+	{
+		if (last_sign_key != FAKE_HSS_PRIVATE_KEY)
+			return CKR_KEY_HANDLE_INVALID;
+		if (hss.keys_remaining == 0)
+			return CKR_KEY_EXHAUSTED;
+	}
 	if (pSignature == NULL)
 	{
 		*pulSignatureLen = sizeof(FAKE_SIGNATURE) - 1;
@@ -252,7 +293,193 @@ static CK_RV impl_Sign(CK_SESSION_HANDLE hSession, CK_BYTE *pData,
 	}
 	memcpy(pSignature, FAKE_SIGNATURE, sizeof(FAKE_SIGNATURE) - 1);
 	*pulSignatureLen = sizeof(FAKE_SIGNATURE) - 1;
+	if (last_mechanism == CKM_HSS)
+	{
+		hss.keys_remaining--;
+		hss.signatures++;
+	}
 	return CKR_OK;
+}
+
+static CK_ATTRIBUTE *find_attribute(CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount,
+	CK_ATTRIBUTE_TYPE type)
+{
+	CK_ULONG i;
+	for (i = 0; i < ulCount; i++)
+		if (pTemplate[i].type == type)
+			return &pTemplate[i];
+	return NULL;
+}
+
+/* copy a CK_ULONG array attribute with one entry per level */
+static CK_RV hss_levels_array(CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount,
+	CK_ATTRIBUTE_TYPE type, CK_ULONG *dst)
+{
+	CK_ATTRIBUTE *a = find_attribute(pTemplate, ulCount, type);
+	if (a == NULL || a->pValue == NULL)
+		return CKR_TEMPLATE_INCOMPLETE;
+	if (a->ulValueLen != hss.levels * sizeof(CK_ULONG))
+		return CKR_TEMPLATE_INCONSISTENT;
+	memcpy(dst, a->pValue, a->ulValueLen);
+	return CKR_OK;
+}
+
+static CK_RV impl_GenerateKeyPair(CK_SESSION_HANDLE hSession,
+	CK_MECHANISM *pMechanism, CK_ATTRIBUTE *pPublicKeyTemplate,
+	CK_ULONG ulPublicKeyAttributeCount, CK_ATTRIBUTE *pPrivateKeyTemplate,
+	CK_ULONG ulPrivateKeyAttributeCount, CK_OBJECT_HANDLE *phPublicKey,
+	CK_OBJECT_HANDLE *phPrivateKey)
+{
+	CK_ATTRIBUTE *levels;
+	CK_ULONG i;
+	CK_RV rv;
+
+	if (!initialized)
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (hSession != FAKE_SESSION_HANDLE)
+		return CKR_SESSION_HANDLE_INVALID;
+	if (pMechanism == NULL || phPublicKey == NULL || phPrivateKey == NULL)
+		return CKR_ARGUMENTS_BAD;
+	if (pMechanism->mechanism != CKM_HSS_KEY_PAIR_GEN)
+		return CKR_MECHANISM_INVALID;
+
+	memset(&hss, 0, sizeof(hss));
+	hss.mechanism = pMechanism->mechanism;
+	hss.pub_count = ulPublicKeyAttributeCount;
+	for (i = 0; i < ulPublicKeyAttributeCount && i < FAKE_HSS_MAX_ATTRS; i++)
+		hss.pub_types[i] = pPublicKeyTemplate[i].type;
+	hss.priv_count = ulPrivateKeyAttributeCount;
+	for (i = 0; i < ulPrivateKeyAttributeCount && i < FAKE_HSS_MAX_ATTRS; i++)
+		hss.priv_types[i] = pPrivateKeyTemplate[i].type;
+
+	/* the scheme is given in the private key template (spec 6.65.4) */
+	levels = find_attribute(pPrivateKeyTemplate, ulPrivateKeyAttributeCount,
+		CKA_HSS_LEVELS);
+	if (levels == NULL || levels->pValue == NULL)
+		return CKR_TEMPLATE_INCOMPLETE;
+	if (levels->ulValueLen != sizeof(CK_ULONG))
+		return CKR_ATTRIBUTE_VALUE_INVALID;
+	hss.levels = *(CK_ULONG *)levels->pValue;
+	if (hss.levels < 1 || hss.levels > FAKE_HSS_MAX_LEVELS)
+		return CKR_ATTRIBUTE_VALUE_INVALID;
+	rv = hss_levels_array(pPrivateKeyTemplate, ulPrivateKeyAttributeCount,
+		CKA_HSS_LMS_TYPES, hss.lms_types);
+	if (rv != CKR_OK)
+		return rv;
+	rv = hss_levels_array(pPrivateKeyTemplate, ulPrivateKeyAttributeCount,
+		CKA_HSS_LMOTS_TYPES, hss.lmots_types);
+	if (rv != CKR_OK)
+		return rv;
+
+	hss.keys_remaining = FAKE_HSS_SIGNATURES;
+	*phPublicKey = FAKE_HSS_PUBLIC_KEY;
+	*phPrivateKey = FAKE_HSS_PRIVATE_KEY;
+	return CKR_OK;
+}
+
+/* C_GetAttributeValue for one attribute, as in spec section 5.7.5 */
+static CK_RV get_attribute(CK_ATTRIBUTE *a, const void *value, CK_ULONG len)
+{
+	if (a->pValue == NULL)
+	{
+		a->ulValueLen = len;
+		return CKR_OK;
+	}
+	if (a->ulValueLen < len)
+	{
+		a->ulValueLen = CK_UNAVAILABLE_INFORMATION;
+		return CKR_BUFFER_TOO_SMALL;
+	}
+	memcpy(a->pValue, value, len);
+	a->ulValueLen = len;
+	return CKR_OK;
+}
+
+static CK_RV impl_GetAttributeValue(CK_SESSION_HANDLE hSession,
+	CK_OBJECT_HANDLE hObject, CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount)
+{
+	static const CK_OBJECT_CLASS class_pub = CKO_PUBLIC_KEY;
+	static const CK_OBJECT_CLASS class_priv = CKO_PRIVATE_KEY;
+	static const CK_KEY_TYPE key_type = CKK_HSS;
+	static const CK_BBOOL yes = CK_TRUE, no = CK_FALSE;
+	int pub = hObject == FAKE_HSS_PUBLIC_KEY;
+	CK_RV rv = CKR_OK, r;
+	CK_ULONG i;
+
+	if (!initialized)
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (hSession != FAKE_SESSION_HANDLE)
+		return CKR_SESSION_HANDLE_INVALID;
+	if (hss.mechanism == 0
+		|| (hObject != FAKE_HSS_PUBLIC_KEY && hObject != FAKE_HSS_PRIVATE_KEY))
+		return CKR_OBJECT_HANDLE_INVALID;
+	if (pTemplate == NULL && ulCount)
+		return CKR_ARGUMENTS_BAD;
+
+	for (i = 0; i < ulCount; i++)
+	{
+		CK_ATTRIBUTE *a = &pTemplate[i];
+		switch (a->type)
+		{
+		case CKA_CLASS:
+			r = get_attribute(a, pub ? &class_pub : &class_priv,
+				sizeof(CK_OBJECT_CLASS));
+			break;
+		case CKA_KEY_TYPE:
+			r = get_attribute(a, &key_type, sizeof(key_type));
+			break;
+		case CKA_HSS_LEVELS:
+			r = get_attribute(a, &hss.levels, sizeof(CK_ULONG));
+			break;
+		case CKA_HSS_LMS_TYPE:
+		case CKA_HSS_LMOTS_TYPE:
+			if (!pub)
+				goto invalid;
+			r = get_attribute(a, a->type == CKA_HSS_LMS_TYPE
+				? &hss.lms_types[0] : &hss.lmots_types[0], sizeof(CK_ULONG));
+			break;
+		case CKA_HSS_LMS_TYPES:
+		case CKA_HSS_LMOTS_TYPES:
+			if (pub)
+				goto invalid;
+			r = get_attribute(a, a->type == CKA_HSS_LMS_TYPES
+				? hss.lms_types : hss.lmots_types,
+				hss.levels * sizeof(CK_ULONG));
+			break;
+		case CKA_HSS_KEYS_REMAINING:
+			if (pub)
+				goto invalid;
+			r = get_attribute(a, &hss.keys_remaining, sizeof(CK_ULONG));
+			break;
+		case CKA_SENSITIVE:
+		case CKA_COPYABLE:
+		case CKA_EXTRACTABLE:
+			if (pub)
+				goto invalid;
+			/* spec 6.65.3: sensitive, not extractable, not copyable */
+			r = get_attribute(a, a->type == CKA_SENSITIVE ? &yes : &no,
+				sizeof(CK_BBOOL));
+			break;
+		case CKA_VALUE:
+			if (pub)
+			{
+				r = get_attribute(a, FAKE_HSS_PUBLIC_VALUE,
+					sizeof(FAKE_HSS_PUBLIC_VALUE) - 1);
+				break;
+			}
+			a->ulValueLen = CK_UNAVAILABLE_INFORMATION;
+			r = CKR_ATTRIBUTE_SENSITIVE;
+			break;
+		default:
+		invalid:
+			a->ulValueLen = CK_UNAVAILABLE_INFORMATION;
+			r = CKR_ATTRIBUTE_TYPE_INVALID;
+			break;
+		}
+		if (r != CKR_OK)
+			rv = r;
+	}
+	return rv;
 }
 
 /* C_EncapsulateKey and C_DecapsulateKey are only in the 3.2 list. They
@@ -616,6 +843,13 @@ WRAP_BOTH(SignInit,
 WRAP_BOTH(Sign,
 	(CK_SESSION_HANDLE a, CK_BYTE *b, CK_ULONG c, CK_BYTE *d, CK_ULONG *e),
 	(a, b, c, d, e))
+WRAP_BOTH(GenerateKeyPair,
+	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_ATTRIBUTE *c, CK_ULONG d,
+	CK_ATTRIBUTE *e, CK_ULONG f, CK_OBJECT_HANDLE *g, CK_OBJECT_HANDLE *h),
+	(a, b, c, d, e, f, g, h))
+WRAP_BOTH(GetAttributeValue,
+	(CK_SESSION_HANDLE a, CK_OBJECT_HANDLE b, CK_ATTRIBUTE *c, CK_ULONG d),
+	(a, b, c, d))
 WRAP(EncapsulateKey, calls_32,
 	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c, CK_ATTRIBUTE *d,
 	CK_ULONG e, CK_BYTE *f, CK_ULONG *g, CK_OBJECT_HANDLE *h),
@@ -714,6 +948,8 @@ static void init_lists(void)
 	SET_BOTH(CloseAllSessions)
 	SET_BOTH(SignInit)
 	SET_BOTH(Sign)
+	SET_BOTH(GenerateKeyPair)
+	SET_BOTH(GetAttributeValue)
 	list_32.C_EncapsulateKey = calls_32_EncapsulateKey;
 	list_32.C_DecapsulateKey = calls_32_DecapsulateKey;
 	list_32.C_VerifySignatureInit = calls_32_VerifySignatureInit;
@@ -857,4 +1093,11 @@ void fake_pkcs11_last_kem(CK_MECHANISM_TYPE *pMechanism, CK_OBJECT_HANDLE *pKey,
 void fake_pkcs11_last_call(FAKE_LAST_CALL *pLastCall)
 {
 	*pLastCall = last_call;
+}
+
+/* Test hook: copy of the HSS state (FAKE_HSS): the last
+ * C_GenerateKeyPair templates and the one-time keys used since. */
+void fake_pkcs11_last_hss(FAKE_HSS *pHss)
+{
+	*pHss = hss;
 }

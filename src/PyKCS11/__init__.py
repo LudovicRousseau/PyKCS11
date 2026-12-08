@@ -1342,6 +1342,17 @@ MechanismSLHDSA = Mechanism(CKM_SLH_DSA, None)
 MechanismMLKEMGENERATEKEYPAIR = Mechanism(CKM_ML_KEM_KEY_PAIR_GEN, None)
 MechanismMLKEM = Mechanism(CKM_ML_KEM, None)
 
+# HSS (LMS) stateful hash-based signatures, RFC 8554 / NIST SP 800-208.
+# The private key changes with every signature: never copy, back up and
+# restore, or use it from two tokens, or one-time keys will be reused.
+# CKA_HSS_LMS_TYPES and CKA_HSS_LMOTS_TYPES are CK_ULONG arrays with one
+# entry per level and the RFC 8554 type codes as values. Like
+# CKA_ALLOWED_MECHANISMS they are passed and read as binary data in the
+# native CK_ULONG layout, for example for two levels of LMS_SHA256_M32_H5 (5):
+# bytes((ctypes.c_ulong * 2)(5, 5)).
+MechanismHSSGENERATEKEYPAIR = Mechanism(CKM_HSS_KEY_PAIR_GEN, None)
+MechanismHSS = Mechanism(CKM_HSS, None)
+
 
 class DigestSession:
     """Digest session"""
@@ -2377,6 +2388,17 @@ class Session:
         :param mecha: mechanism to use
         :return: a tuple of handles (pub, priv)
         :rtype: tuple
+
+        :note: with :data:`MechanismHSSGENERATEKEYPAIR` the private key is
+          stateful: every signature uses one of its one-time keys
+          (``CKA_HSS_KEYS_REMAINING``) and :func:`sign` fails with
+          ``CKR_KEY_EXHAUSTED`` when none are left. Never copy the key,
+          back it up and restore it, or use it from two tokens: this
+          reuses one-time keys and breaks the security of the scheme.
+          The spec requires ``CKA_SENSITIVE`` true and ``CKA_EXTRACTABLE``
+          and ``CKA_COPYABLE`` false for it. ``CKA_HSS_LMS_TYPES`` and
+          ``CKA_HSS_LMOTS_TYPES`` are ``CK_ULONG`` arrays given as binary
+          data, for example ``bytes((ctypes.c_ulong * 2)(5, 5))``.
         """
         tPub = self._template2ckattrlist(templatePub)
         tPriv = self._template2ckattrlist(templatePriv)
