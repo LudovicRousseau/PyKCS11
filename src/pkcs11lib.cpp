@@ -1094,4 +1094,70 @@ CK_RV CPKCS11Lib::C_GetMechanismInfo(
 	return rv;
 }
 
+CK_RV CPKCS11Lib::C_EncapsulateKey(
+	CK_SESSION_HANDLE hSession,
+	CK_MECHANISM* pMechanism,
+	CK_OBJECT_HANDLE hPublicKey,
+	vector<CK_ATTRIBUTE_SMART> Template,
+	vector<unsigned char> &Ciphertext,
+	CK_OBJECT_HANDLE & outhKey)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_EncapsulateKey)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+
+	CK_OBJECT_HANDLE hKey = static_cast<CK_OBJECT_HANDLE>(outhKey);
+	CK_ULONG ulAttributeCount = 0;
+	CK_ATTRIBUTE* pTemplate = AttrVector2Template(Template, ulAttributeCount);
+	CK_ULONG ulOutDataLen = 0;
+	CK_BYTE* pOutData = Vector2Buffer(Ciphertext, ulOutDataLen);
+
+	rv = m_pFunc32->C_EncapsulateKey(hSession, pMechanism,
+		(CK_OBJECT_HANDLE)hPublicKey,
+		pTemplate, ulAttributeCount,
+		pOutData, &ulOutDataLen,
+		&hKey);
+	if (CKR_OK == rv)
+		Buffer2Vector(pOutData, ulOutDataLen, Ciphertext, true);
+	if (pOutData)
+		delete []pOutData;
+	if (pTemplate)
+		DestroyTemplate(pTemplate, ulAttributeCount);
+	outhKey = static_cast<CK_OBJECT_HANDLE>(hKey);
+	return rv;
+}
+
+CK_RV CPKCS11Lib::C_DecapsulateKey(
+	CK_SESSION_HANDLE hSession,
+	CK_MECHANISM* pMechanism,
+	CK_OBJECT_HANDLE hPrivateKey,
+	vector<CK_ATTRIBUTE_SMART> Template,
+	vector<unsigned char> Ciphertext,
+	CK_OBJECT_HANDLE & outhKey)
+{
+	CK_RV rv;
+	if (!m_pFunc32 || !m_pFunc32->C_DecapsulateKey)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	if (!Ciphertext.size())
+		return CKR_ARGUMENTS_BAD;
+
+	CK_OBJECT_HANDLE hKey = static_cast<CK_OBJECT_HANDLE>(outhKey);
+	CK_ULONG ulInDataLen = 0;
+	CK_BYTE* pInData = Vector2Buffer(Ciphertext, ulInDataLen);
+	CK_ULONG ulAttributeCount = 0;
+	CK_ATTRIBUTE* pTemplate = AttrVector2Template(Template, ulAttributeCount);
+
+	rv = m_pFunc32->C_DecapsulateKey(hSession, pMechanism,
+		(CK_OBJECT_HANDLE)hPrivateKey,
+		pTemplate, ulAttributeCount,
+		pInData, ulInDataLen,
+		&hKey);
+	if (pInData)
+		delete []pInData;
+	if (pTemplate)
+		DestroyTemplate(pTemplate, ulAttributeCount);
+	outhKey = static_cast<CK_OBJECT_HANDLE>(hKey);
+	return rv;
+}
+
 ///////////////////////////////////////////////////////////////////////////////

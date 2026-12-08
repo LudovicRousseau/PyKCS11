@@ -12,6 +12,8 @@
  * - which mechanism parameters PyKCS11 passes to C_SignInit, for
  *   mechanisms no PQC soft token implements yet (HashML-DSA...), read
  *   with fake_pkcs11_last_sign_init(). C_Sign returns "fake signature".
+ * - what PyKCS11 passes to C_EncapsulateKey / C_DecapsulateKey (3.2 list
+ *   only), read with fake_pkcs11_last_kem().
  *
  * Functions that are not implemented return CKR_FUNCTION_NOT_SUPPORTED.
  *
@@ -251,6 +253,87 @@ static CK_RV impl_Sign(CK_SESSION_HANDLE hSession, CK_BYTE *pData,
 	return CKR_OK;
 }
 
+/* C_EncapsulateKey and C_DecapsulateKey are only in the 3.2 list. They
+ * record what PyKCS11 passed, read with fake_pkcs11_last_kem().
+ * C_EncapsulateKey returns "fake ciphertext" and creates no key when
+ * called for the ciphertext size (pCiphertext NULL). */
+#define FAKE_CIPHERTEXT "fake ciphertext"
+#define FAKE_ENCAPSULATED_KEY 0x101
+#define FAKE_DECAPSULATED_KEY 0x102
+#define FAKE_KEM_MAX_ATTRS 8
+
+static CK_MECHANISM_TYPE kem_mechanism = 0;
+static CK_OBJECT_HANDLE kem_key = 0;
+static CK_ULONG kem_attr_count = 0;
+static CK_ATTRIBUTE_TYPE kem_attr_types[FAKE_KEM_MAX_ATTRS];
+static CK_BYTE kem_ciphertext[64];
+static CK_ULONG kem_ciphertext_len = 0;
+static CK_ULONG kem_size_queries = 0;
+
+static void kem_record(CK_MECHANISM *pMechanism, CK_OBJECT_HANDLE hKey,
+	CK_ATTRIBUTE *pTemplate, CK_ULONG ulAttributeCount)
+{
+	CK_ULONG i;
+	kem_mechanism = pMechanism->mechanism;
+	kem_key = hKey;
+	kem_attr_count = ulAttributeCount;
+	for (i = 0; i < ulAttributeCount && i < FAKE_KEM_MAX_ATTRS; i++)
+		kem_attr_types[i] = pTemplate[i].type;
+	kem_ciphertext_len = 0;
+}
+
+static CK_RV impl_EncapsulateKey(CK_SESSION_HANDLE hSession,
+	CK_MECHANISM *pMechanism, CK_OBJECT_HANDLE hPublicKey,
+	CK_ATTRIBUTE *pTemplate, CK_ULONG ulAttributeCount,
+	CK_BYTE *pCiphertext, CK_ULONG *pulCiphertextLen, CK_OBJECT_HANDLE *phKey)
+{
+	if (!initialized)
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (hSession != FAKE_SESSION_HANDLE)
+		return CKR_SESSION_HANDLE_INVALID;
+	if (pMechanism == NULL || pulCiphertextLen == NULL || phKey == NULL
+		|| (ulAttributeCount && pTemplate == NULL))
+		return CKR_ARGUMENTS_BAD;
+
+	kem_record(pMechanism, hPublicKey, pTemplate, ulAttributeCount);
+	if (pCiphertext == NULL)
+	{
+		kem_size_queries++;
+		*pulCiphertextLen = sizeof(FAKE_CIPHERTEXT) - 1;
+		return CKR_OK;
+	}
+	if (*pulCiphertextLen < sizeof(FAKE_CIPHERTEXT) - 1)
+	{
+		*pulCiphertextLen = sizeof(FAKE_CIPHERTEXT) - 1;
+		return CKR_BUFFER_TOO_SMALL;
+	}
+	memcpy(pCiphertext, FAKE_CIPHERTEXT, sizeof(FAKE_CIPHERTEXT) - 1);
+	*pulCiphertextLen = sizeof(FAKE_CIPHERTEXT) - 1;
+	*phKey = FAKE_ENCAPSULATED_KEY;
+	return CKR_OK;
+}
+
+static CK_RV impl_DecapsulateKey(CK_SESSION_HANDLE hSession,
+	CK_MECHANISM *pMechanism, CK_OBJECT_HANDLE hPrivateKey,
+	CK_ATTRIBUTE *pTemplate, CK_ULONG ulAttributeCount,
+	CK_BYTE *pCiphertext, CK_ULONG ulCiphertextLen, CK_OBJECT_HANDLE *phKey)
+{
+	if (!initialized)
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (hSession != FAKE_SESSION_HANDLE)
+		return CKR_SESSION_HANDLE_INVALID;
+	if (pMechanism == NULL || pCiphertext == NULL || phKey == NULL
+		|| (ulAttributeCount && pTemplate == NULL))
+		return CKR_ARGUMENTS_BAD;
+
+	kem_record(pMechanism, hPrivateKey, pTemplate, ulAttributeCount);
+	kem_ciphertext_len = ulCiphertextLen;
+	if (ulCiphertextLen <= sizeof(kem_ciphertext))
+		memcpy(kem_ciphertext, pCiphertext, ulCiphertextLen);
+	*phKey = FAKE_DECAPSULATED_KEY;
+	return CKR_OK;
+}
+
 /* ---------- one counting wrapper per list and function ---------- */
 
 #define WRAP(name, counter, params, args) \
@@ -282,6 +365,14 @@ WRAP_BOTH(SignInit,
 WRAP_BOTH(Sign,
 	(CK_SESSION_HANDLE a, CK_BYTE *b, CK_ULONG c, CK_BYTE *d, CK_ULONG *e),
 	(a, b, c, d, e))
+WRAP(EncapsulateKey, calls_32,
+	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c, CK_ATTRIBUTE *d,
+	CK_ULONG e, CK_BYTE *f, CK_ULONG *g, CK_OBJECT_HANDLE *h),
+	(a, b, c, d, e, f, g, h))
+WRAP(DecapsulateKey, calls_32,
+	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c, CK_ATTRIBUTE *d,
+	CK_ULONG e, CK_BYTE *f, CK_ULONG g, CK_OBJECT_HANDLE *h),
+	(a, b, c, d, e, f, g, h))
 
 /*
  * Every entry that is not implemented points to one of these. They are
@@ -348,6 +439,8 @@ static void init_lists(void)
 	SET_BOTH(CloseAllSessions)
 	SET_BOTH(SignInit)
 	SET_BOTH(Sign)
+	list_32.C_EncapsulateKey = calls_32_EncapsulateKey;
+	list_32.C_DecapsulateKey = calls_32_DecapsulateKey;
 
 	list_240.C_GetFunctionList = C_GetFunctionList;
 	list_32.C_GetFunctionList = C_GetFunctionList;
@@ -453,4 +546,24 @@ void fake_pkcs11_last_sign_init(CK_MECHANISM_TYPE *pMechanism,
 	if (last_context_len <= sizeof(last_context))
 		memcpy(pContext, last_context, last_context_len);
 	*pHash = last_hash;
+}
+
+/* Test hook: what the last C_EncapsulateKey or C_DecapsulateKey received.
+ * pAttrTypes must hold 8 entries and pCiphertext 64 bytes. The ciphertext
+ * is only set by C_DecapsulateKey. pSizeQueries counts the C_EncapsulateKey
+ * calls made with pCiphertext NULL since the module was loaded. */
+void fake_pkcs11_last_kem(CK_MECHANISM_TYPE *pMechanism, CK_OBJECT_HANDLE *pKey,
+	CK_ULONG *pAttrCount, CK_ATTRIBUTE_TYPE *pAttrTypes, CK_BYTE *pCiphertext,
+	CK_ULONG *pCiphertextLen, CK_ULONG *pSizeQueries)
+{
+	CK_ULONG i;
+	*pMechanism = kem_mechanism;
+	*pKey = kem_key;
+	*pAttrCount = kem_attr_count;
+	for (i = 0; i < kem_attr_count && i < FAKE_KEM_MAX_ATTRS; i++)
+		pAttrTypes[i] = kem_attr_types[i];
+	*pCiphertextLen = kem_ciphertext_len;
+	if (kem_ciphertext_len <= sizeof(kem_ciphertext))
+		memcpy(pCiphertext, kem_ciphertext, kem_ciphertext_len);
+	*pSizeQueries = kem_size_queries;
 }

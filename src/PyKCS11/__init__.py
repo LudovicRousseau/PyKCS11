@@ -1339,6 +1339,8 @@ MechanismMLDSAGENERATEKEYPAIR = Mechanism(CKM_ML_DSA_KEY_PAIR_GEN, None)
 MechanismSLHDSAGENERATEKEYPAIR = Mechanism(CKM_SLH_DSA_KEY_PAIR_GEN, None)
 MechanismMLDSA = Mechanism(CKM_ML_DSA, None)
 MechanismSLHDSA = Mechanism(CKM_SLH_DSA, None)
+MechanismMLKEMGENERATEKEYPAIR = Mechanism(CKM_ML_KEM_KEY_PAIR_GEN, None)
+MechanismMLKEM = Mechanism(CKM_ML_KEM, None)
 
 
 class DigestSession:
@@ -1924,6 +1926,88 @@ class Session:
         handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
         attrs = self._template2ckattrlist(template)
         rv = self.lib.C_DeriveKey(self.session, m, baseKey, attrs, handle)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return handle
+
+    def encapsulateKey(self, publicKey, template, mecha=MechanismMLKEM):
+        """
+        C_EncapsulateKey (PKCS#11 3.2)
+
+        Generate a shared secret, store it in a new secret key object
+        created with `template`, and return it encapsulated with the
+        public key.
+
+        :param publicKey: the public key handle (`CKA_ENCAPSULATE` true)
+        :type publicKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param template: template for the shared secret key, for example
+          `CKA_CLASS` `CKO_SECRET_KEY` and `CKA_KEY_TYPE` `CKK_AES` or
+          `CKK_GENERIC_SECRET`
+        :param mecha: the encapsulation mechanism to be used
+          (use `MechanismMLKEM` for `CKM_ML_KEM`)
+        :type mecha: :class:`Mechanism`
+        :return: a tuple (ciphertext, key): the encapsulated secret, to
+          send to the owner of the private key, and the handle of the new
+          secret key object
+        :rtype: tuple
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        :note: the ciphertext is an instance of :class:`ckbytelist`.
+          You can easily convert it to a binary string with:
+          ``bytes(ciphertext)``
+
+        """
+        m = mecha.to_native()
+        attrs = self._template2ckattrlist(template)
+        ciphertext = ckbytelist()
+        handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
+        # first call get ciphertext size
+        rv = self.lib.C_EncapsulateKey(
+            self.session, m, publicKey, attrs, ciphertext, handle
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        # second call get actual ciphertext and create the key
+        rv = self.lib.C_EncapsulateKey(
+            self.session, m, publicKey, attrs, ciphertext, handle
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return ciphertext, handle
+
+    def decapsulateKey(self, privateKey, ciphertext, template, mecha=MechanismMLKEM):
+        """
+        C_DecapsulateKey (PKCS#11 3.2)
+
+        Recover the shared secret from a ciphertext made by
+        :func:`encapsulateKey` and store it in a new secret key object
+        created with `template`.
+
+        :param privateKey: the private key handle (`CKA_DECAPSULATE` true)
+        :type privateKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param ciphertext: the encapsulated secret
+        :type ciphertext:  (binary) string or list/tuple of bytes
+        :param template: template for the shared secret key
+        :param mecha: the decapsulation mechanism to be used
+          (use `MechanismMLKEM` for `CKM_ML_KEM`)
+        :type mecha: :class:`Mechanism`
+        :return: the handle of the new secret key object
+        :rtype: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        :note: ML-KEM uses implicit rejection: a ciphertext that was not
+          made for this key pair gives a different secret, not an error.
+
+        """
+        m = mecha.to_native()
+        data1 = ckbytelist(ciphertext)
+        handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
+        attrs = self._template2ckattrlist(template)
+        rv = self.lib.C_DecapsulateKey(
+            self.session, m, privateKey, attrs, data1, handle
+        )
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
         return handle

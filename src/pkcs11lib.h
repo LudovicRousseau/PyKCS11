@@ -311,4 +311,25 @@ public:
 		unsigned long type,
 		CK_MECHANISM_INFO* pInfo);
 
+	// PKCS#11 3.2 functions. They use the 3.2 function list from
+	// C_GetInterface and return CKR_FUNCTION_NOT_SUPPORTED when the
+	// module offers no 3.2 interface.
+
+	// call with an empty Ciphertext to get its size, as for C_WrapKey
+	CK_RV C_EncapsulateKey(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hPublicKey,
+		vector<CK_ATTRIBUTE_SMART> Template,
+		vector<unsigned char> &Ciphertext,
+		CK_OBJECT_HANDLE & outhKey);
+
+	CK_RV C_DecapsulateKey(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hPrivateKey,
+		vector<CK_ATTRIBUTE_SMART> Template,
+		vector<unsigned char> Ciphertext,
+		CK_OBJECT_HANDLE & outhKey);
+
 };
