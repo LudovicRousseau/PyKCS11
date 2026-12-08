@@ -16,9 +16,9 @@
  *   only), read with fake_pkcs11_last_kem();
  * - what PyKCS11 passes to the other 3.x functions (3.2 list only), read
  *   with fake_pkcs11_last_call();
- * - how PyKCS11 generates and uses HSS keys (C_GenerateKeyPair,
- *   C_GetAttributeValue and C_Sign with CKM_HSS), read with
- *   fake_pkcs11_last_hss().
+ * - how PyKCS11 generates and uses stateful hash-based signature keys
+ *   (HSS, XMSS, XMSS^MT: C_GenerateKeyPair, C_GetAttributeValue and
+ *   C_Sign), read with fake_pkcs11_last_stateful().
  *
  * Functions that are not implemented return CKR_FUNCTION_NOT_SUPPORTED.
  *
@@ -187,36 +187,77 @@ static CK_RV impl_CloseAllSessions(CK_SLOT_ID slotID)
 	return CKR_OK;
 }
 
-/* HSS (stateful hash-based signatures). C_GenerateKeyPair accepts only
- * CKM_HSS_KEY_PAIR_GEN: it checks the HSS attributes of the private key
- * template the way a token would, records them (read with
- * fake_pkcs11_last_hss()) and creates FAKE_HSS_PUBLIC_KEY and
- * FAKE_HSS_PRIVATE_KEY with FAKE_HSS_SIGNATURES one-time keys. Each
- * C_Sign with CKM_HSS that returns a signature uses one; C_Sign returns
- * CKR_KEY_EXHAUSTED when none are left. C_GetAttributeValue returns the
- * attributes of these two keys. */
-#define FAKE_HSS_PUBLIC_KEY 0x201
-#define FAKE_HSS_PRIVATE_KEY 0x202
-#define FAKE_HSS_SIGNATURES 2
+/* Stateful hash-based signatures (HSS, XMSS, XMSS^MT). C_GenerateKeyPair
+ * accepts CKM_HSS_KEY_PAIR_GEN, CKM_XMSS_KEY_PAIR_GEN and
+ * CKM_XMSSMT_KEY_PAIR_GEN. It checks the scheme attributes the way a token
+ * would, records the templates (read with fake_pkcs11_last_stateful()) and
+ * creates FAKE_STATEFUL_PUBLIC_KEY and FAKE_STATEFUL_PRIVATE_KEY with
+ * FAKE_STATEFUL_SIGNATURES one-time keys:
+ * - HSS: CKA_HSS_LEVELS, CKA_HSS_LMS_TYPES and CKA_HSS_LMOTS_TYPES in the
+ *   private key template (spec 6.65.4);
+ * - XMSS, XMSS^MT: a CK_ULONG CKA_PARAMETER_SET, looked up in the public
+ *   key template first, then in the private key template. The fake module
+ *   does not check which of the two a token requires.
+ * Each C_Sign with the signature mechanism of the key type (CKM_HSS,
+ * CKM_XMSS, CKM_XMSSMT) that returns a signature uses one one-time key;
+ * C_Sign returns CKR_KEY_EXHAUSTED when none are left. C_GetAttributeValue
+ * returns the attributes of the two keys. */
+#define FAKE_STATEFUL_PUBLIC_KEY 0x201
+#define FAKE_STATEFUL_PRIVATE_KEY 0x202
+#define FAKE_STATEFUL_SIGNATURES 2
 #define FAKE_HSS_MAX_LEVELS 8
-#define FAKE_HSS_MAX_ATTRS 16
-#define FAKE_HSS_PUBLIC_VALUE "fake hss public key"
+#define FAKE_STATEFUL_MAX_ATTRS 16
+#define FAKE_STATEFUL_PUBLIC_VALUE "fake stateful public key"
 
 typedef struct {
-	CK_MECHANISM_TYPE mechanism;
+	CK_MECHANISM_TYPE mechanism;    /* key pair generation mechanism */
+	CK_KEY_TYPE key_type;
 	CK_ULONG pub_count;
-	CK_ATTRIBUTE_TYPE pub_types[FAKE_HSS_MAX_ATTRS];
+	CK_ATTRIBUTE_TYPE pub_types[FAKE_STATEFUL_MAX_ATTRS];
 	CK_ULONG priv_count;
-	CK_ATTRIBUTE_TYPE priv_types[FAKE_HSS_MAX_ATTRS];
-	CK_ULONG levels;
+	CK_ATTRIBUTE_TYPE priv_types[FAKE_STATEFUL_MAX_ATTRS];
+	CK_ULONG levels;                /* HSS only */
 	CK_ULONG lms_types[FAKE_HSS_MAX_LEVELS];
 	CK_ULONG lmots_types[FAKE_HSS_MAX_LEVELS];
+	CK_ULONG parameter_set;         /* XMSS and XMSS^MT only */
 	CK_ULONG keys_remaining;
-	CK_ULONG signatures;        /* C_Sign calls that used a one-time key */
-} FAKE_HSS;
+	CK_ULONG signatures;            /* C_Sign calls that used a one-time key */
+} FAKE_STATEFUL;
 
-static FAKE_HSS hss;
+static FAKE_STATEFUL stateful;
 static CK_OBJECT_HANDLE last_sign_key = 0;
+
+/* key type that a stateful signature mechanism needs, 0 for others */
+static CK_KEY_TYPE stateful_key_type(CK_MECHANISM_TYPE mechanism)
+{
+	switch (mechanism)
+	{
+	case CKM_HSS:
+		return CKK_HSS;
+	case CKM_XMSS:
+		return CKK_XMSS;
+	case CKM_XMSSMT:
+		return CKK_XMSSMT;
+	default:
+		return 0;
+	}
+}
+
+/* key type that a stateful key pair generation mechanism creates */
+static CK_KEY_TYPE stateful_generated_key_type(CK_MECHANISM_TYPE mechanism)
+{
+	switch (mechanism)
+	{
+	case CKM_HSS_KEY_PAIR_GEN:
+		return CKK_HSS;
+	case CKM_XMSS_KEY_PAIR_GEN:
+		return CKK_XMSS;
+	case CKM_XMSSMT_KEY_PAIR_GEN:
+		return CKK_XMSSMT;
+	default:
+		return 0;
+	}
+}
 
 /* Last mechanism given to C_SignInit, for the mechanism parameter tests.
  * CK_SIGN_ADDITIONAL_CONTEXT and CK_HASH_SIGN_ADDITIONAL_CONTEXT are
@@ -274,11 +315,13 @@ static CK_RV impl_Sign(CK_SESSION_HANDLE hSession, CK_BYTE *pData,
 		return CKR_SESSION_HANDLE_INVALID;
 	if (pulSignatureLen == NULL)
 		return CKR_ARGUMENTS_BAD;
-	if (last_mechanism == CKM_HSS)
+	if (stateful_key_type(last_mechanism))
 	{
-		if (last_sign_key != FAKE_HSS_PRIVATE_KEY)
+		if (last_sign_key != FAKE_STATEFUL_PRIVATE_KEY || stateful.mechanism == 0)
 			return CKR_KEY_HANDLE_INVALID;
-		if (hss.keys_remaining == 0)
+		if (stateful.key_type != stateful_key_type(last_mechanism))
+			return CKR_KEY_TYPE_INCONSISTENT;
+		if (stateful.keys_remaining == 0)
 			return CKR_KEY_EXHAUSTED;
 	}
 	if (pSignature == NULL)
@@ -293,10 +336,10 @@ static CK_RV impl_Sign(CK_SESSION_HANDLE hSession, CK_BYTE *pData,
 	}
 	memcpy(pSignature, FAKE_SIGNATURE, sizeof(FAKE_SIGNATURE) - 1);
 	*pulSignatureLen = sizeof(FAKE_SIGNATURE) - 1;
-	if (last_mechanism == CKM_HSS)
+	if (stateful_key_type(last_mechanism))
 	{
-		hss.keys_remaining--;
-		hss.signatures++;
+		stateful.keys_remaining--;
+		stateful.signatures++;
 	}
 	return CKR_OK;
 }
@@ -318,9 +361,48 @@ static CK_RV hss_levels_array(CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount,
 	CK_ATTRIBUTE *a = find_attribute(pTemplate, ulCount, type);
 	if (a == NULL || a->pValue == NULL)
 		return CKR_TEMPLATE_INCOMPLETE;
-	if (a->ulValueLen != hss.levels * sizeof(CK_ULONG))
+	if (a->ulValueLen != stateful.levels * sizeof(CK_ULONG))
 		return CKR_TEMPLATE_INCONSISTENT;
 	memcpy(dst, a->pValue, a->ulValueLen);
+	return CKR_OK;
+}
+
+/* HSS: the scheme is given in the private key template (spec 6.65.4) */
+static CK_RV hss_scheme(CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount)
+{
+	CK_ATTRIBUTE *levels;
+	CK_RV rv;
+
+	levels = find_attribute(pTemplate, ulCount, CKA_HSS_LEVELS);
+	if (levels == NULL || levels->pValue == NULL)
+		return CKR_TEMPLATE_INCOMPLETE;
+	if (levels->ulValueLen != sizeof(CK_ULONG))
+		return CKR_ATTRIBUTE_VALUE_INVALID;
+	stateful.levels = *(CK_ULONG *)levels->pValue;
+	if (stateful.levels < 1 || stateful.levels > FAKE_HSS_MAX_LEVELS)
+		return CKR_ATTRIBUTE_VALUE_INVALID;
+	rv = hss_levels_array(pTemplate, ulCount, CKA_HSS_LMS_TYPES,
+		stateful.lms_types);
+	if (rv != CKR_OK)
+		return rv;
+	return hss_levels_array(pTemplate, ulCount, CKA_HSS_LMOTS_TYPES,
+		stateful.lmots_types);
+}
+
+/* XMSS, XMSS^MT: a CK_ULONG CKA_PARAMETER_SET, public template first */
+static CK_RV xmss_scheme(CK_ATTRIBUTE *pPublic, CK_ULONG ulPublicCount,
+	CK_ATTRIBUTE *pPrivate, CK_ULONG ulPrivateCount)
+{
+	CK_ATTRIBUTE *a = find_attribute(pPublic, ulPublicCount, CKA_PARAMETER_SET);
+	if (a == NULL)
+		a = find_attribute(pPrivate, ulPrivateCount, CKA_PARAMETER_SET);
+	if (a == NULL || a->pValue == NULL)
+		return CKR_TEMPLATE_INCOMPLETE;
+	if (a->ulValueLen != sizeof(CK_ULONG))
+		return CKR_ATTRIBUTE_VALUE_INVALID;
+	stateful.parameter_set = *(CK_ULONG *)a->pValue;
+	if (stateful.parameter_set == 0)
+		return CKR_ATTRIBUTE_VALUE_INVALID;
 	return CKR_OK;
 }
 
@@ -330,7 +412,6 @@ static CK_RV impl_GenerateKeyPair(CK_SESSION_HANDLE hSession,
 	CK_ULONG ulPrivateKeyAttributeCount, CK_OBJECT_HANDLE *phPublicKey,
 	CK_OBJECT_HANDLE *phPrivateKey)
 {
-	CK_ATTRIBUTE *levels;
 	CK_ULONG i;
 	CK_RV rv;
 
@@ -340,40 +421,31 @@ static CK_RV impl_GenerateKeyPair(CK_SESSION_HANDLE hSession,
 		return CKR_SESSION_HANDLE_INVALID;
 	if (pMechanism == NULL || phPublicKey == NULL || phPrivateKey == NULL)
 		return CKR_ARGUMENTS_BAD;
-	if (pMechanism->mechanism != CKM_HSS_KEY_PAIR_GEN)
+	if (stateful_generated_key_type(pMechanism->mechanism) == 0)
 		return CKR_MECHANISM_INVALID;
 
-	memset(&hss, 0, sizeof(hss));
-	hss.mechanism = pMechanism->mechanism;
-	hss.pub_count = ulPublicKeyAttributeCount;
-	for (i = 0; i < ulPublicKeyAttributeCount && i < FAKE_HSS_MAX_ATTRS; i++)
-		hss.pub_types[i] = pPublicKeyTemplate[i].type;
-	hss.priv_count = ulPrivateKeyAttributeCount;
-	for (i = 0; i < ulPrivateKeyAttributeCount && i < FAKE_HSS_MAX_ATTRS; i++)
-		hss.priv_types[i] = pPrivateKeyTemplate[i].type;
+	memset(&stateful, 0, sizeof(stateful));
+	stateful.pub_count = ulPublicKeyAttributeCount;
+	for (i = 0; i < ulPublicKeyAttributeCount && i < FAKE_STATEFUL_MAX_ATTRS; i++)
+		stateful.pub_types[i] = pPublicKeyTemplate[i].type;
+	stateful.priv_count = ulPrivateKeyAttributeCount;
+	for (i = 0; i < ulPrivateKeyAttributeCount && i < FAKE_STATEFUL_MAX_ATTRS; i++)
+		stateful.priv_types[i] = pPrivateKeyTemplate[i].type;
 
-	/* the scheme is given in the private key template (spec 6.65.4) */
-	levels = find_attribute(pPrivateKeyTemplate, ulPrivateKeyAttributeCount,
-		CKA_HSS_LEVELS);
-	if (levels == NULL || levels->pValue == NULL)
-		return CKR_TEMPLATE_INCOMPLETE;
-	if (levels->ulValueLen != sizeof(CK_ULONG))
-		return CKR_ATTRIBUTE_VALUE_INVALID;
-	hss.levels = *(CK_ULONG *)levels->pValue;
-	if (hss.levels < 1 || hss.levels > FAKE_HSS_MAX_LEVELS)
-		return CKR_ATTRIBUTE_VALUE_INVALID;
-	rv = hss_levels_array(pPrivateKeyTemplate, ulPrivateKeyAttributeCount,
-		CKA_HSS_LMS_TYPES, hss.lms_types);
-	if (rv != CKR_OK)
-		return rv;
-	rv = hss_levels_array(pPrivateKeyTemplate, ulPrivateKeyAttributeCount,
-		CKA_HSS_LMOTS_TYPES, hss.lmots_types);
+	if (pMechanism->mechanism == CKM_HSS_KEY_PAIR_GEN)
+		rv = hss_scheme(pPrivateKeyTemplate, ulPrivateKeyAttributeCount);
+	else
+		rv = xmss_scheme(pPublicKeyTemplate, ulPublicKeyAttributeCount,
+			pPrivateKeyTemplate, ulPrivateKeyAttributeCount);
 	if (rv != CKR_OK)
 		return rv;
 
-	hss.keys_remaining = FAKE_HSS_SIGNATURES;
-	*phPublicKey = FAKE_HSS_PUBLIC_KEY;
-	*phPrivateKey = FAKE_HSS_PRIVATE_KEY;
+	/* the keys exist only once generation succeeded */
+	stateful.mechanism = pMechanism->mechanism;
+	stateful.key_type = stateful_generated_key_type(pMechanism->mechanism);
+	stateful.keys_remaining = FAKE_STATEFUL_SIGNATURES;
+	*phPublicKey = FAKE_STATEFUL_PUBLIC_KEY;
+	*phPrivateKey = FAKE_STATEFUL_PRIVATE_KEY;
 	return CKR_OK;
 }
 
@@ -400,9 +472,9 @@ static CK_RV impl_GetAttributeValue(CK_SESSION_HANDLE hSession,
 {
 	static const CK_OBJECT_CLASS class_pub = CKO_PUBLIC_KEY;
 	static const CK_OBJECT_CLASS class_priv = CKO_PRIVATE_KEY;
-	static const CK_KEY_TYPE key_type = CKK_HSS;
 	static const CK_BBOOL yes = CK_TRUE, no = CK_FALSE;
-	int pub = hObject == FAKE_HSS_PUBLIC_KEY;
+	int pub = hObject == FAKE_STATEFUL_PUBLIC_KEY;
+	int is_hss = stateful.key_type == CKK_HSS;
 	CK_RV rv = CKR_OK, r;
 	CK_ULONG i;
 
@@ -410,8 +482,9 @@ static CK_RV impl_GetAttributeValue(CK_SESSION_HANDLE hSession,
 		return CKR_CRYPTOKI_NOT_INITIALIZED;
 	if (hSession != FAKE_SESSION_HANDLE)
 		return CKR_SESSION_HANDLE_INVALID;
-	if (hss.mechanism == 0
-		|| (hObject != FAKE_HSS_PUBLIC_KEY && hObject != FAKE_HSS_PRIVATE_KEY))
+	if (stateful.mechanism == 0
+		|| (hObject != FAKE_STATEFUL_PUBLIC_KEY
+		&& hObject != FAKE_STATEFUL_PRIVATE_KEY))
 		return CKR_OBJECT_HANDLE_INVALID;
 	if (pTemplate == NULL && ulCount)
 		return CKR_ARGUMENTS_BAD;
@@ -426,45 +499,54 @@ static CK_RV impl_GetAttributeValue(CK_SESSION_HANDLE hSession,
 				sizeof(CK_OBJECT_CLASS));
 			break;
 		case CKA_KEY_TYPE:
-			r = get_attribute(a, &key_type, sizeof(key_type));
+			r = get_attribute(a, &stateful.key_type, sizeof(CK_KEY_TYPE));
+			break;
+		case CKA_PARAMETER_SET:
+			if (is_hss)
+				goto invalid;
+			r = get_attribute(a, &stateful.parameter_set, sizeof(CK_ULONG));
 			break;
 		case CKA_HSS_LEVELS:
-			r = get_attribute(a, &hss.levels, sizeof(CK_ULONG));
+			if (!is_hss)
+				goto invalid;
+			r = get_attribute(a, &stateful.levels, sizeof(CK_ULONG));
 			break;
 		case CKA_HSS_LMS_TYPE:
 		case CKA_HSS_LMOTS_TYPE:
-			if (!pub)
+			if (!is_hss || !pub)
 				goto invalid;
 			r = get_attribute(a, a->type == CKA_HSS_LMS_TYPE
-				? &hss.lms_types[0] : &hss.lmots_types[0], sizeof(CK_ULONG));
+				? &stateful.lms_types[0] : &stateful.lmots_types[0],
+				sizeof(CK_ULONG));
 			break;
 		case CKA_HSS_LMS_TYPES:
 		case CKA_HSS_LMOTS_TYPES:
-			if (pub)
+			if (!is_hss || pub)
 				goto invalid;
 			r = get_attribute(a, a->type == CKA_HSS_LMS_TYPES
-				? hss.lms_types : hss.lmots_types,
-				hss.levels * sizeof(CK_ULONG));
+				? stateful.lms_types : stateful.lmots_types,
+				stateful.levels * sizeof(CK_ULONG));
 			break;
 		case CKA_HSS_KEYS_REMAINING:
-			if (pub)
+			if (!is_hss || pub)
 				goto invalid;
-			r = get_attribute(a, &hss.keys_remaining, sizeof(CK_ULONG));
+			r = get_attribute(a, &stateful.keys_remaining, sizeof(CK_ULONG));
 			break;
 		case CKA_SENSITIVE:
 		case CKA_COPYABLE:
 		case CKA_EXTRACTABLE:
 			if (pub)
 				goto invalid;
-			/* spec 6.65.3: sensitive, not extractable, not copyable */
+			/* spec 6.65.3 (HSS): sensitive, not extractable, not
+			 * copyable; the fake module does the same for XMSS */
 			r = get_attribute(a, a->type == CKA_SENSITIVE ? &yes : &no,
 				sizeof(CK_BBOOL));
 			break;
 		case CKA_VALUE:
 			if (pub)
 			{
-				r = get_attribute(a, FAKE_HSS_PUBLIC_VALUE,
-					sizeof(FAKE_HSS_PUBLIC_VALUE) - 1);
+				r = get_attribute(a, FAKE_STATEFUL_PUBLIC_VALUE,
+					sizeof(FAKE_STATEFUL_PUBLIC_VALUE) - 1);
 				break;
 			}
 			a->ulValueLen = CK_UNAVAILABLE_INFORMATION;
@@ -1095,9 +1177,9 @@ void fake_pkcs11_last_call(FAKE_LAST_CALL *pLastCall)
 	*pLastCall = last_call;
 }
 
-/* Test hook: copy of the HSS state (FAKE_HSS): the last
- * C_GenerateKeyPair templates and the one-time keys used since. */
-void fake_pkcs11_last_hss(FAKE_HSS *pHss)
+/* Test hook: copy of the stateful signature key state (FAKE_STATEFUL):
+ * the last C_GenerateKeyPair templates and the one-time keys used since. */
+void fake_pkcs11_last_stateful(FAKE_STATEFUL *pStateful)
 {
-	*pHss = hss;
+	*pStateful = stateful;
 }

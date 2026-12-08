@@ -16,9 +16,15 @@ LMS_SHA256_M32_H10 = 6
 LMOTS_SHA256_N32_W4 = 3
 LMOTS_SHA256_N32_W8 = 4
 
-FAKE_HSS_PUBLIC_KEY = 0x201
-FAKE_HSS_PRIVATE_KEY = 0x202
-FAKE_HSS_SIGNATURES = 2
+# RFC 8391 parameter set codes (PKCS#11 3.2 defines no CKP_ names for them)
+XMSS_SHA2_10_256 = 0x00000001
+XMSS_SHA2_16_256 = 0x00000002
+XMSSMT_SHA2_20_2_256 = 0x00000001
+XMSSMT_SHA2_40_4_256 = 0x00000004
+
+FAKE_STATEFUL_PUBLIC_KEY = 0x201
+FAKE_STATEFUL_PRIVATE_KEY = 0x202
+FAKE_STATEFUL_SIGNATURES = 2
 
 
 def ulong_array(values):
@@ -122,7 +128,7 @@ class TestHSSEncoding(unittest.TestCase):
                 )
 
 
-class FakeHSSBase(unittest.TestCase):
+class FakeStatefulBase(unittest.TestCase):
     variant = "default"
 
     def setUp(self):
@@ -140,12 +146,18 @@ class FakeHSSBase(unittest.TestCase):
         del self.pkcs11
         gc.collect()
 
+    def last_stateful(self):
+        state = FAKE_STATEFUL()
+        self.dll.fake_pkcs11_last_stateful(ctypes.byref(state))
+        return state
 
-class FAKE_HSS(ctypes.Structure):  # pylint: disable=too-few-public-methods
-    """FAKE_HSS in fake_pkcs11.c"""
+
+class FAKE_STATEFUL(ctypes.Structure):  # pylint: disable=too-few-public-methods
+    """FAKE_STATEFUL in fake_pkcs11.c"""
 
     _fields_ = [
         ("mechanism", ctypes.c_ulong),
+        ("key_type", ctypes.c_ulong),
         ("pub_count", ctypes.c_ulong),
         ("pub_types", ctypes.c_ulong * 16),
         ("priv_count", ctypes.c_ulong),
@@ -153,21 +165,17 @@ class FAKE_HSS(ctypes.Structure):  # pylint: disable=too-few-public-methods
         ("levels", ctypes.c_ulong),
         ("lms_types", ctypes.c_ulong * 8),
         ("lmots_types", ctypes.c_ulong * 8),
+        ("parameter_set", ctypes.c_ulong),
         ("keys_remaining", ctypes.c_ulong),
         ("signatures", ctypes.c_ulong),
     ]
 
 
-class TestHSSFake(FakeHSSBase):
+class TestHSSFake(FakeStatefulBase):
     """templates and attributes as seen by the module (fake module)"""
 
     LMS = [LMS_SHA256_M32_H10, LMS_SHA256_M32_H5]
     LMOTS = [LMOTS_SHA256_N32_W8, LMOTS_SHA256_N32_W4]
-
-    def last_hss(self):
-        hss = FAKE_HSS()
-        self.dll.fake_pkcs11_last_hss(ctypes.byref(hss))
-        return hss
 
     def keypair(self, lms=None, lmots=None, levels=None):
         return self.session.generateKeyPair(
@@ -178,11 +186,12 @@ class TestHSSFake(FakeHSSBase):
 
     def test_generate_template(self):
         pub, priv = self.keypair()
-        self.assertEqual(pub.value(), FAKE_HSS_PUBLIC_KEY)
-        self.assertEqual(priv.value(), FAKE_HSS_PRIVATE_KEY)
+        self.assertEqual(pub.value(), FAKE_STATEFUL_PUBLIC_KEY)
+        self.assertEqual(priv.value(), FAKE_STATEFUL_PRIVATE_KEY)
 
-        hss = self.last_hss()
+        hss = self.last_stateful()
         self.assertEqual(hss.mechanism, PyKCS11.CKM_HSS_KEY_PAIR_GEN)
+        self.assertEqual(hss.key_type, PyKCS11.CKK_HSS)
         self.assertEqual(
             list(hss.pub_types[: hss.pub_count]),
             [attr for attr, _ in public_template()],
@@ -234,7 +243,7 @@ class TestHSSFake(FakeHSSBase):
         # the public key describes the top level tree
         self.assertEqual(lms, LMS_SHA256_M32_H10)
         self.assertEqual(lmots, LMOTS_SHA256_N32_W8)
-        self.assertEqual(bytes(value), b"fake hss public key")
+        self.assertEqual(bytes(value), b"fake stateful public key")
 
     def test_private_attributes(self):
         _, priv = self.keypair()
@@ -251,7 +260,7 @@ class TestHSSFake(FakeHSSBase):
         self.assertEqual(from_ulong_array(lms), self.LMS)
         self.assertEqual(from_ulong_array(lmots), self.LMOTS)
         self.assertIsInstance(remaining, int)
-        self.assertEqual(remaining, FAKE_HSS_SIGNATURES)
+        self.assertEqual(remaining, FAKE_STATEFUL_SIGNATURES)
 
     def test_private_value_sensitive(self):
         _, priv = self.keypair()
@@ -275,13 +284,13 @@ class TestHSSFake(FakeHSSBase):
 
     def test_sign_uses_one_time_keys(self):
         _, priv = self.keypair()
-        for left in range(FAKE_HSS_SIGNATURES, 0, -1):
+        for left in range(FAKE_STATEFUL_SIGNATURES, 0, -1):
             self.assertEqual(self.keys_remaining(priv), left)
             signature = self.session.sign(priv, b"message", PyKCS11.MechanismHSS)
             self.assertEqual(bytes(signature), b"fake signature")
         self.assertEqual(self.keys_remaining(priv), 0)
         # one one-time key per signature, none for the size query
-        self.assertEqual(self.last_hss().signatures, FAKE_HSS_SIGNATURES)
+        self.assertEqual(self.last_stateful().signatures, FAKE_STATEFUL_SIGNATURES)
 
         with self.assertRaises(PyKCS11.PyKCS11Error) as cm:
             self.session.sign(priv, b"message", PyKCS11.MechanismHSS)
@@ -339,3 +348,245 @@ class TestHSS(unittest.TestCase):
         finally:
             self.session.destroyObject(pub)
             self.session.destroyObject(priv)
+
+
+# XMSS and XMSS^MT: key pair generation mechanism, signature mechanism,
+# key type and an RFC 8391 parameter set code
+XMSS_FAMILIES = (
+    (
+        "XMSS",
+        PyKCS11.MechanismXMSSGENERATEKEYPAIR,
+        PyKCS11.MechanismXMSS,
+        PyKCS11.CKK_XMSS,
+        XMSS_SHA2_16_256,
+    ),
+    (
+        "XMSSMT",
+        PyKCS11.MechanismXMSSMTGENERATEKEYPAIR,
+        PyKCS11.MechanismXMSSMT,
+        PyKCS11.CKK_XMSSMT,
+        XMSSMT_SHA2_40_4_256,
+    ),
+)
+
+
+def xmss_public_template(key_type, parameter_set):
+    return [
+        (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
+        (PyKCS11.CKA_KEY_TYPE, key_type),
+        (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
+        (PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE),
+        (PyKCS11.CKA_PARAMETER_SET, parameter_set),
+    ]
+
+
+def xmss_private_template(key_type):
+    return [
+        (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
+        (PyKCS11.CKA_KEY_TYPE, key_type),
+        (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
+        (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
+        (PyKCS11.CKA_SENSITIVE, PyKCS11.CK_TRUE),
+        (PyKCS11.CKA_EXTRACTABLE, PyKCS11.CK_FALSE),
+        (PyKCS11.CKA_COPYABLE, PyKCS11.CK_FALSE),
+    ]
+
+
+class TestXMSSEncoding(unittest.TestCase):
+    """mechanisms and constants, no PKCS#11 module needed"""
+
+    def test_mechanism_defaults(self):
+        for mecha, expected in (
+            (PyKCS11.MechanismXMSSGENERATEKEYPAIR, PyKCS11.CKM_XMSS_KEY_PAIR_GEN),
+            (PyKCS11.MechanismXMSSMTGENERATEKEYPAIR, PyKCS11.CKM_XMSSMT_KEY_PAIR_GEN),
+            (PyKCS11.MechanismXMSS, PyKCS11.CKM_XMSS),
+            (PyKCS11.MechanismXMSSMT, PyKCS11.CKM_XMSSMT),
+        ):
+            with self.subTest(mechanism=PyKCS11.CKM[expected]):
+                native = mecha.to_native()
+                self.assertEqual(native.mechanism, expected)
+                self.assertEqual(native.ulParameterLen, 0)
+
+    def test_constants(self):
+        self.assertEqual(PyKCS11.CKK[PyKCS11.CKK_XMSS], "CKK_XMSS")
+        self.assertEqual(PyKCS11.CKK[PyKCS11.CKK_XMSSMT], "CKK_XMSSMT")
+
+    def test_parameter_set_is_numeric(self):
+        session = PyKCS11.Session(
+            PyKCS11.PyKCS11Lib(), PyKCS11.LowLevel.CK_SESSION_HANDLE()
+        )
+        t = session._template2ckattrlist(  # pylint: disable=protected-access
+            [(PyKCS11.CKA_PARAMETER_SET, XMSS_SHA2_10_256)]
+        )
+        self.assertTrue(t[0].IsNum())
+        self.assertEqual(t[0].GetNum(), XMSS_SHA2_10_256)
+
+
+class TestXMSSFake(FakeStatefulBase):
+    """XMSS and XMSS^MT templates and attributes (fake module)"""
+
+    def keypair(self, generate, key_type, parameter_set):
+        return self.session.generateKeyPair(
+            xmss_public_template(key_type, parameter_set),
+            xmss_private_template(key_type),
+            generate,
+        )
+
+    def test_generate_template(self):
+        for name, generate, _, key_type, parameter_set in XMSS_FAMILIES:
+            with self.subTest(family=name):
+                pub, priv = self.keypair(generate, key_type, parameter_set)
+                self.assertEqual(pub.value(), FAKE_STATEFUL_PUBLIC_KEY)
+                self.assertEqual(priv.value(), FAKE_STATEFUL_PRIVATE_KEY)
+
+                state = self.last_stateful()
+                self.assertEqual(state.mechanism, generate.to_native().mechanism)
+                self.assertEqual(state.key_type, key_type)
+                self.assertEqual(
+                    list(state.pub_types[: state.pub_count]),
+                    [a for a, _ in xmss_public_template(key_type, parameter_set)],
+                )
+                self.assertEqual(
+                    list(state.priv_types[: state.priv_count]),
+                    [a for a, _ in xmss_private_template(key_type)],
+                )
+                # CKA_PARAMETER_SET reached the module as a CK_ULONG: the
+                # fake module rejects any other length
+                self.assertEqual(state.parameter_set, parameter_set)
+
+    def test_generate_missing_parameter_set(self):
+        template = xmss_public_template(PyKCS11.CKK_XMSS, XMSS_SHA2_10_256)[:-1]
+        with self.assertRaises(PyKCS11.PyKCS11Error) as cm:
+            self.session.generateKeyPair(
+                template,
+                xmss_private_template(PyKCS11.CKK_XMSS),
+                PyKCS11.MechanismXMSSGENERATEKEYPAIR,
+            )
+        self.assertEqual(cm.exception.value, PyKCS11.CKR_TEMPLATE_INCOMPLETE)
+
+    def test_attributes(self):
+        for name, generate, _, key_type, parameter_set in XMSS_FAMILIES:
+            with self.subTest(family=name):
+                pub, priv = self.keypair(generate, key_type, parameter_set)
+                read_type, read_set, value = self.session.getAttributeValue(
+                    pub,
+                    [
+                        PyKCS11.CKA_KEY_TYPE,
+                        PyKCS11.CKA_PARAMETER_SET,
+                        PyKCS11.CKA_VALUE,
+                    ],
+                )
+                self.assertEqual(read_type, key_type)
+                # D-7: CKA_PARAMETER_SET reads back as int
+                self.assertIsInstance(read_set, int)
+                self.assertEqual(read_set, parameter_set)
+                self.assertEqual(bytes(value), b"fake stateful public key")
+
+                sensitive, extractable, copyable, priv_value = (
+                    self.session.getAttributeValue(
+                        priv,
+                        [
+                            PyKCS11.CKA_SENSITIVE,
+                            PyKCS11.CKA_EXTRACTABLE,
+                            PyKCS11.CKA_COPYABLE,
+                            PyKCS11.CKA_VALUE,
+                        ],
+                    )
+                )
+                self.assertIs(sensitive, True)
+                self.assertIs(extractable, False)
+                self.assertIs(copyable, False)
+                self.assertIsNone(priv_value)
+
+    def test_hss_attributes_invalid(self):
+        _, priv = self.keypair(
+            PyKCS11.MechanismXMSSGENERATEKEYPAIR, PyKCS11.CKK_XMSS, XMSS_SHA2_10_256
+        )
+        # CKR_ATTRIBUTE_TYPE_INVALID: getAttributeValue_fragmented gives None
+        self.assertEqual(
+            self.session.getAttributeValue(
+                priv, [PyKCS11.CKA_HSS_LEVELS, PyKCS11.CKA_PARAMETER_SET]
+            ),
+            [None, XMSS_SHA2_10_256],
+        )
+
+    def test_sign_uses_one_time_keys(self):
+        for name, generate, sign, key_type, parameter_set in XMSS_FAMILIES:
+            with self.subTest(family=name):
+                _, priv = self.keypair(generate, key_type, parameter_set)
+                for _ in range(FAKE_STATEFUL_SIGNATURES):
+                    signature = self.session.sign(priv, b"message", sign)
+                    self.assertEqual(bytes(signature), b"fake signature")
+                self.assertEqual(
+                    self.last_stateful().signatures, FAKE_STATEFUL_SIGNATURES
+                )
+                with self.assertRaises(PyKCS11.PyKCS11Error) as cm:
+                    self.session.sign(priv, b"message", sign)
+                self.assertEqual(cm.exception.value, PyKCS11.CKR_KEY_EXHAUSTED)
+
+    def test_sign_mechanism_reaches_module(self):
+        # the fake module checks the signature mechanism against the key
+        # type, so a wrong default would show up here
+        _, priv = self.keypair(
+            PyKCS11.MechanismXMSSMTGENERATEKEYPAIR,
+            PyKCS11.CKK_XMSSMT,
+            XMSSMT_SHA2_20_2_256,
+        )
+        for mecha in (PyKCS11.MechanismXMSS, PyKCS11.MechanismHSS):
+            with self.subTest(mechanism=PyKCS11.CKM[mecha.to_native().mechanism]):
+                with self.assertRaises(PyKCS11.PyKCS11Error) as cm:
+                    self.session.sign(priv, b"message", mecha)
+                self.assertEqual(cm.exception.value, PyKCS11.CKR_KEY_TYPE_INCONSISTENT)
+        self.session.sign(priv, b"message", PyKCS11.MechanismXMSSMT)
+        self.assertEqual(self.last_stateful().signatures, 1)
+
+
+class TestXMSS(unittest.TestCase):
+    """XMSS and XMSS^MT on the token (skipped when the token has none)"""
+
+    def setUp(self):
+        self.pkcs11 = PyKCS11.PyKCS11Lib()
+        self.pkcs11.load()
+        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
+        self.mechanisms = self.pkcs11.getMechanismList(self.slot)
+        if not {"CKM_XMSS_KEY_PAIR_GEN", "CKM_XMSSMT_KEY_PAIR_GEN"} & set(
+            self.mechanisms
+        ):
+            del self.pkcs11
+            gc.collect()
+            self.skipTest("XMSS and XMSS^MT are not supported by the token")
+        self.session = self.pkcs11.openSession(
+            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
+        )
+        self.session.login("1234")
+
+    def tearDown(self):
+        self.session.logout()
+        self.session.closeSession()
+        del self.session
+        del self.pkcs11
+        gc.collect()
+
+    def test_sign_verify(self):
+        # the smallest parameter sets: XMSS-SHA2_10_256, XMSSMT-SHA2_20/2_256
+        for name, generate, sign, key_type, parameter_set in (
+            XMSS_FAMILIES[0][:4] + (XMSS_SHA2_10_256,),
+            XMSS_FAMILIES[1][:4] + (XMSSMT_SHA2_20_2_256,),
+        ):
+            gen_name = PyKCS11.CKM[generate.to_native().mechanism]
+            sign_name = PyKCS11.CKM[sign.to_native().mechanism]
+            with self.subTest(family=name):
+                if gen_name not in self.mechanisms or sign_name not in self.mechanisms:
+                    self.skipTest(f"{gen_name} or {sign_name} is not supported")
+                pub, priv = self.session.generateKeyPair(
+                    xmss_public_template(key_type, parameter_set),
+                    xmss_private_template(key_type),
+                    generate,
+                )
+                try:
+                    data = b"stateful hash-based signature"
+                    signature = self.session.sign(priv, data, sign)
+                    self.assertTrue(self.session.verify(pub, data, signature, sign))
+                finally:
+                    self.session.destroyObject(pub)
+                    self.session.destroyObject(priv)

@@ -1353,6 +1353,16 @@ MechanismMLKEM = Mechanism(CKM_ML_KEM, None)
 MechanismHSSGENERATEKEYPAIR = Mechanism(CKM_HSS_KEY_PAIR_GEN, None)
 MechanismHSS = Mechanism(CKM_HSS, None)
 
+# XMSS and XMSS^MT stateful hash-based signatures, RFC 8391 / NIST SP
+# 800-208. Same rules for the private key as HSS. CKA_PARAMETER_SET holds
+# the RFC 8391 parameter set code as an int, for example 1 for
+# XMSS-SHA2_10_256 or XMSSMT-SHA2_20/2_256. PKCS#11 3.2 defines no CKP_
+# names for these codes.
+MechanismXMSSGENERATEKEYPAIR = Mechanism(CKM_XMSS_KEY_PAIR_GEN, None)
+MechanismXMSSMTGENERATEKEYPAIR = Mechanism(CKM_XMSSMT_KEY_PAIR_GEN, None)
+MechanismXMSS = Mechanism(CKM_XMSS, None)
+MechanismXMSSMT = Mechanism(CKM_XMSSMT, None)
+
 
 class DigestSession:
     """Digest session"""
@@ -2389,16 +2399,20 @@ class Session:
         :return: a tuple of handles (pub, priv)
         :rtype: tuple
 
-        :note: with :data:`MechanismHSSGENERATEKEYPAIR` the private key is
-          stateful: every signature uses one of its one-time keys
-          (``CKA_HSS_KEYS_REMAINING``) and :func:`sign` fails with
-          ``CKR_KEY_EXHAUSTED`` when none are left. Never copy the key,
-          back it up and restore it, or use it from two tokens: this
-          reuses one-time keys and breaks the security of the scheme.
-          The spec requires ``CKA_SENSITIVE`` true and ``CKA_EXTRACTABLE``
-          and ``CKA_COPYABLE`` false for it. ``CKA_HSS_LMS_TYPES`` and
-          ``CKA_HSS_LMOTS_TYPES`` are ``CK_ULONG`` arrays given as binary
-          data, for example ``bytes((ctypes.c_ulong * 2)(5, 5))``.
+        :note: with :data:`MechanismHSSGENERATEKEYPAIR`,
+          :data:`MechanismXMSSGENERATEKEYPAIR` and
+          :data:`MechanismXMSSMTGENERATEKEYPAIR` the private key is
+          stateful: every signature uses one of its one-time keys and
+          :func:`sign` fails with ``CKR_KEY_EXHAUSTED`` when none are left
+          (for HSS, ``CKA_HSS_KEYS_REMAINING`` gives the number left).
+          Never copy the key, back it up and restore it, or use it from
+          two tokens: this reuses one-time keys and breaks the security of
+          the scheme. Generate it with ``CKA_SENSITIVE`` true and
+          ``CKA_EXTRACTABLE`` and ``CKA_COPYABLE`` false.
+          ``CKA_HSS_LMS_TYPES`` and ``CKA_HSS_LMOTS_TYPES`` are
+          ``CK_ULONG`` arrays given as binary data, for example
+          ``bytes((ctypes.c_ulong * 2)(5, 5))``; the XMSS and XMSS^MT
+          ``CKA_PARAMETER_SET`` is an int.
         """
         tPub = self._template2ckattrlist(templatePub)
         tPriv = self._template2ckattrlist(templatePriv)
