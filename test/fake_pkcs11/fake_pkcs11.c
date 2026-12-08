@@ -8,7 +8,10 @@
  *   C_GetInterface) increments its own counter, readable with
  *   fake_pkcs11_get_counters();
  * - how PyKCS11 behaves with a module that has no C_GetInterface
- *   (FAKE_ONLY_240) or whose C_GetInterface fails (FAKE_INTERFACE_FAILS).
+ *   (FAKE_ONLY_240) or whose C_GetInterface fails (FAKE_INTERFACE_FAILS);
+ * - which mechanism parameters PyKCS11 passes to C_SignInit, for
+ *   mechanisms no PQC soft token implements yet (HashML-DSA...), read
+ *   with fake_pkcs11_last_sign_init(). C_Sign returns "fake signature".
  *
  * Functions that are not implemented return CKR_FUNCTION_NOT_SUPPORTED.
  *
@@ -177,6 +180,77 @@ static CK_RV impl_CloseAllSessions(CK_SLOT_ID slotID)
 	return CKR_OK;
 }
 
+/* Last mechanism given to C_SignInit, for the mechanism parameter tests.
+ * CK_SIGN_ADDITIONAL_CONTEXT and CK_HASH_SIGN_ADDITIONAL_CONTEXT are
+ * decoded field by field so a test can check what PyKCS11 passed. */
+static CK_MECHANISM_TYPE last_mechanism = 0;
+static CK_ULONG last_param_len = 0;
+static CK_ULONG last_hedge = 0;
+static CK_BYTE last_context[256];
+static CK_ULONG last_context_len = 0;
+static CK_ULONG last_hash = 0;
+
+#define FAKE_SIGNATURE "fake signature"
+
+static CK_RV impl_SignInit(CK_SESSION_HANDLE hSession, CK_MECHANISM *pMechanism,
+	CK_OBJECT_HANDLE hKey)
+{
+	(void)hKey;
+	if (!initialized)
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (hSession != FAKE_SESSION_HANDLE)
+		return CKR_SESSION_HANDLE_INVALID;
+	if (pMechanism == NULL)
+		return CKR_ARGUMENTS_BAD;
+
+	last_mechanism = pMechanism->mechanism;
+	last_param_len = pMechanism->ulParameterLen;
+	last_hedge = 0;
+	last_context_len = 0;
+	last_hash = 0;
+
+	if (pMechanism->pParameter
+		&& (pMechanism->ulParameterLen == sizeof(CK_SIGN_ADDITIONAL_CONTEXT)
+		|| pMechanism->ulParameterLen == sizeof(CK_HASH_SIGN_ADDITIONAL_CONTEXT)))
+	{
+		/* both structures start with hedgeVariant, pContext, ulContextLen */
+		CK_SIGN_ADDITIONAL_CONTEXT *p = pMechanism->pParameter;
+		last_hedge = p->hedgeVariant;
+		last_context_len = p->ulContextLen;
+		if (p->pContext && p->ulContextLen <= sizeof(last_context))
+			memcpy(last_context, p->pContext, p->ulContextLen);
+		if (pMechanism->ulParameterLen == sizeof(CK_HASH_SIGN_ADDITIONAL_CONTEXT))
+			last_hash = ((CK_HASH_SIGN_ADDITIONAL_CONTEXT *)p)->hash;
+	}
+	return CKR_OK;
+}
+
+static CK_RV impl_Sign(CK_SESSION_HANDLE hSession, CK_BYTE *pData,
+	CK_ULONG ulDataLen, CK_BYTE *pSignature, CK_ULONG *pulSignatureLen)
+{
+	(void)pData;
+	(void)ulDataLen;
+	if (!initialized)
+		return CKR_CRYPTOKI_NOT_INITIALIZED;
+	if (hSession != FAKE_SESSION_HANDLE)
+		return CKR_SESSION_HANDLE_INVALID;
+	if (pulSignatureLen == NULL)
+		return CKR_ARGUMENTS_BAD;
+	if (pSignature == NULL)
+	{
+		*pulSignatureLen = sizeof(FAKE_SIGNATURE) - 1;
+		return CKR_OK;
+	}
+	if (*pulSignatureLen < sizeof(FAKE_SIGNATURE) - 1)
+	{
+		*pulSignatureLen = sizeof(FAKE_SIGNATURE) - 1;
+		return CKR_BUFFER_TOO_SMALL;
+	}
+	memcpy(pSignature, FAKE_SIGNATURE, sizeof(FAKE_SIGNATURE) - 1);
+	*pulSignatureLen = sizeof(FAKE_SIGNATURE) - 1;
+	return CKR_OK;
+}
+
 /* ---------- one counting wrapper per list and function ---------- */
 
 #define WRAP(name, counter, params, args) \
@@ -203,6 +277,11 @@ WRAP_BOTH(OpenSession,
 	(a, b, c, d, e))
 WRAP_BOTH(CloseSession, (CK_SESSION_HANDLE a), (a))
 WRAP_BOTH(CloseAllSessions, (CK_SLOT_ID a), (a))
+WRAP_BOTH(SignInit,
+	(CK_SESSION_HANDLE a, CK_MECHANISM *b, CK_OBJECT_HANDLE c), (a, b, c))
+WRAP_BOTH(Sign,
+	(CK_SESSION_HANDLE a, CK_BYTE *b, CK_ULONG c, CK_BYTE *d, CK_ULONG *e),
+	(a, b, c, d, e))
 
 /*
  * Every entry that is not implemented points to one of these. They are
@@ -267,6 +346,8 @@ static void init_lists(void)
 	SET_BOTH(OpenSession)
 	SET_BOTH(CloseSession)
 	SET_BOTH(CloseAllSessions)
+	SET_BOTH(SignInit)
+	SET_BOTH(Sign)
 
 	list_240.C_GetFunctionList = C_GetFunctionList;
 	list_32.C_GetFunctionList = C_GetFunctionList;
@@ -357,4 +438,19 @@ void fake_pkcs11_reset_counters(void)
 {
 	calls_240 = 0;
 	calls_32 = 0;
+}
+
+/* Test hook: what the last C_SignInit received. pContext must hold 256
+ * bytes. */
+void fake_pkcs11_last_sign_init(CK_MECHANISM_TYPE *pMechanism,
+	CK_ULONG *pParamLen, CK_ULONG *pHedge, CK_BYTE *pContext,
+	CK_ULONG *pContextLen, CK_ULONG *pHash)
+{
+	*pMechanism = last_mechanism;
+	*pParamLen = last_param_len;
+	*pHedge = last_hedge;
+	*pContextLen = last_context_len;
+	if (last_context_len <= sizeof(last_context))
+		memcpy(pContext, last_context, last_context_len);
+	*pHash = last_hash;
 }

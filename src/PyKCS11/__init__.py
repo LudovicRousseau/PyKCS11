@@ -1181,6 +1181,166 @@ class EDDSA_Mechanism:
         return self._mech
 
 
+# FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) limit the context string
+MAX_SIGN_CONTEXT_LENGTH = 255
+
+
+def _signContextData(contextData):
+    """check the length of a ML-DSA / SLH-DSA context string"""
+    if contextData is None:
+        return None
+    data = ckbytelist(contextData)
+    if len(data) > MAX_SIGN_CONTEXT_LENGTH:
+        raise PyKCS11Error(
+            CKR_ARGUMENTS_BAD,
+            f"context of {len(data)} bytes, at most {MAX_SIGN_CONTEXT_LENGTH}",
+        )
+    return data
+
+
+class SIGN_ADDITIONAL_CONTEXT_MechanismBase:
+    """Base class for mechanisms using CK_SIGN_ADDITIONAL_CONTEXT"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: mechanism type, like `CKM_ML_DSA`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+
+        If neither hedgeVariant nor contextData is set the mechanism has no
+        parameter and the token defaults apply (hedged, empty context).
+        """
+        self._mech = PyKCS11.LowLevel.CK_MECHANISM()
+        self._mech.mechanism = mecha
+        self._contextData = _signContextData(contextData)
+
+        if hedgeVariant is not None or self._contextData is not None:
+            self._param = PyKCS11.LowLevel.CK_SIGN_ADDITIONAL_CONTEXT()
+            if hedgeVariant is not None:
+                self._param.hedgeVariant = hedgeVariant
+            if self._contextData:
+                self._param.pContext = self._contextData
+                self._param.ulContextLen = len(self._contextData)
+
+            self._mech.pParameter = self._param
+            self._mech.ulParameterLen = (
+                PyKCS11.LowLevel.CK_SIGN_ADDITIONAL_CONTEXT_LENGTH
+            )
+
+    def to_native(self):
+        """convert mechanism to native format"""
+        return self._mech
+
+
+class ML_DSA_Mechanism(SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_ML_DSA signature mechanism, with optional context and hedging"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha=CKM_ML_DSA, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: `CKM_ML_DSA` (default) or a HashML-DSA mechanism with
+          an implied hash, like `CKM_HASH_ML_DSA_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(mecha, hedgeVariant, contextData)
+
+
+class SLH_DSA_Mechanism(SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_SLH_DSA signature mechanism, with optional context and hedging"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha=CKM_SLH_DSA, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: `CKM_SLH_DSA` (default) or a HashSLH-DSA mechanism
+          with an implied hash, like `CKM_HASH_SLH_DSA_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(mecha, hedgeVariant, contextData)
+
+
+class HASH_SIGN_ADDITIONAL_CONTEXT_MechanismBase:
+    """Base class for mechanisms using CK_HASH_SIGN_ADDITIONAL_CONTEXT"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha, hashAlg, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: mechanism type, like `CKM_HASH_ML_DSA`
+        :param hashAlg: the hash algorithm used to pre-hash the message,
+          like `CKM_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional, default
+          `CKH_HEDGE_PREFERRED`)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        self._contextData = _signContextData(contextData)
+        self._param = PyKCS11.LowLevel.CK_HASH_SIGN_ADDITIONAL_CONTEXT()
+        self._param.hash = hashAlg
+        if hedgeVariant is not None:
+            self._param.hedgeVariant = hedgeVariant
+        if self._contextData:
+            self._param.pContext = self._contextData
+            self._param.ulContextLen = len(self._contextData)
+
+        self._mech = PyKCS11.LowLevel.CK_MECHANISM()
+        self._mech.mechanism = mecha
+        self._mech.pParameter = self._param
+        self._mech.ulParameterLen = (
+            PyKCS11.LowLevel.CK_HASH_SIGN_ADDITIONAL_CONTEXT_LENGTH
+        )
+
+    def to_native(self):
+        """convert mechanism to native format"""
+        return self._mech
+
+
+class HASH_ML_DSA_Mechanism(HASH_SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_HASH_ML_DSA (HashML-DSA) signature mechanism"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, hashAlg, hedgeVariant=None, contextData=None):
+        """
+        :param hashAlg: the hash algorithm used to pre-hash the message,
+          like `CKM_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(CKM_HASH_ML_DSA, hashAlg, hedgeVariant, contextData)
+
+
+class HASH_SLH_DSA_Mechanism(HASH_SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_HASH_SLH_DSA (HashSLH-DSA) signature mechanism"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, hashAlg, hedgeVariant=None, contextData=None):
+        """
+        :param hashAlg: the hash algorithm used to pre-hash the message,
+          like `CKM_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(CKM_HASH_SLH_DSA, hashAlg, hedgeVariant, contextData)
+
+
+MechanismMLDSAGENERATEKEYPAIR = Mechanism(CKM_ML_DSA_KEY_PAIR_GEN, None)
+MechanismSLHDSAGENERATEKEYPAIR = Mechanism(CKM_SLH_DSA_KEY_PAIR_GEN, None)
+MechanismMLDSA = Mechanism(CKM_ML_DSA, None)
+MechanismSLHDSA = Mechanism(CKM_SLH_DSA, None)
+
+
 class DigestSession:
     """Digest session"""
 

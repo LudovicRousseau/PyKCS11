@@ -74,6 +74,8 @@ jobs:
           python -m venv temp
           source temp/bin/activate
           pip install -r dev-requirements.txt
+          # independent ML-DSA / ML-KEM implementation for the PQC tests
+          pip install cryptography==51.0.1
           make
 
       - name: Probe the PQC token

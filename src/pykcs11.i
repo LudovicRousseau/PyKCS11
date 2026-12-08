@@ -280,6 +280,14 @@ typedef struct CK_DATE{
             if( SWIG_IsOK( res2 ) )
                 break;
 
+            res2 = SWIG_ConvertPtr($input, &arg2, $descriptor(CK_SIGN_ADDITIONAL_CONTEXT*), 0);
+            if( SWIG_IsOK( res2 ) )
+                break;
+
+            res2 = SWIG_ConvertPtr($input, &arg2, $descriptor(CK_HASH_SIGN_ADDITIONAL_CONTEXT*), 0);
+            if( SWIG_IsOK( res2 ) )
+                break;
+
             res2 = SWIG_ConvertPtr($input, &arg2, $descriptor(CK_OBJECT_HANDLE*), 0);
             if( SWIG_IsOK( res2 ) )
                 break;
@@ -524,6 +532,48 @@ typedef struct CK_EDDSA_PARAMS {
 };
 
 %constant int CK_EDDSA_PARAMS_LENGTH = sizeof(CK_EDDSA_PARAMS);
+
+typedef struct CK_SIGN_ADDITIONAL_CONTEXT {
+    unsigned long hedgeVariant;
+    unsigned char * pContext;
+    unsigned long ulContextLen;
+} CK_SIGN_ADDITIONAL_CONTEXT;
+
+%extend CK_SIGN_ADDITIONAL_CONTEXT
+{
+    CK_SIGN_ADDITIONAL_CONTEXT()
+    {
+        CK_SIGN_ADDITIONAL_CONTEXT *p = new CK_SIGN_ADDITIONAL_CONTEXT();
+        p->hedgeVariant = CKH_HEDGE_PREFERRED;
+        p->pContext = NULL;
+        p->ulContextLen = 0;
+        return p;
+    }
+};
+
+%constant int CK_SIGN_ADDITIONAL_CONTEXT_LENGTH = sizeof(CK_SIGN_ADDITIONAL_CONTEXT);
+
+typedef struct CK_HASH_SIGN_ADDITIONAL_CONTEXT {
+    unsigned long hedgeVariant;
+    unsigned char * pContext;
+    unsigned long ulContextLen;
+    unsigned long hash;
+} CK_HASH_SIGN_ADDITIONAL_CONTEXT;
+
+%extend CK_HASH_SIGN_ADDITIONAL_CONTEXT
+{
+    CK_HASH_SIGN_ADDITIONAL_CONTEXT()
+    {
+        CK_HASH_SIGN_ADDITIONAL_CONTEXT *p = new CK_HASH_SIGN_ADDITIONAL_CONTEXT();
+        p->hedgeVariant = CKH_HEDGE_PREFERRED;
+        p->pContext = NULL;
+        p->ulContextLen = 0;
+        p->hash = 0;
+        return p;
+    }
+};
+
+%constant int CK_HASH_SIGN_ADDITIONAL_CONTEXT_LENGTH = sizeof(CK_HASH_SIGN_ADDITIONAL_CONTEXT);
 
 typedef struct CK_MECHANISM_INFO {
 %immutable;
