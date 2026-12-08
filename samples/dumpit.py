@@ -50,6 +50,30 @@ def dump(src, length=16):
     return result
 
 
+# CKA_PARAMETER_SET names, per key type
+PARAMETER_SETS = {
+    PyKCS11.CKK_ML_DSA: PyKCS11.CKP_ML_DSA,
+    PyKCS11.CKK_ML_KEM: PyKCS11.CKP_ML_KEM,
+    PyKCS11.CKK_SLH_DSA: PyKCS11.CKP_SLH_DSA,
+}
+
+
+def unpacked(attribute, attr_value, attr_key_type):
+    """text of a value unpacked by PyKCS11.unpackAttribute()"""
+    if attribute == PyKCS11.CKA_PARAMETER_SET:
+        names = PARAMETER_SETS.get(attr_key_type, {})
+        if attr_value in names:
+            return f"{names[attr_value]} ({attr_value})"
+    if attribute == PyKCS11.CKA_ALLOWED_MECHANISMS:
+        if not attr_value:
+            return "(empty)"
+        return ", ".join(PyKCS11.CKM.get(m, f"0x{m:08X}") for m in attr_value)
+    if isinstance(attr_value, tuple):
+        # CK_VERSION
+        return f"{attr_value[0]}.{attr_value[1]}"
+    return attr_value
+
+
 def usage():
     """usage"""
     print("Usage:", sys.argv[0], end=" ")
@@ -189,12 +213,24 @@ for s in slots:
                 if a is None:
                     # undefined (CKR_ATTRIBUTE_TYPE_INVALID) attribute
                     continue
+                try:
+                    # PKCS#11 3.x numbers, booleans, CK_ULONG arrays,
+                    # versions and UTF-8 strings are read as binary data
+                    value = PyKCS11.unpackAttribute(q, a)
+                except PyKCS11.PyKCS11Error:
+                    # not the layout of its type: dump the bytes
+                    value = a
                 if q == PyKCS11.CKA_CLASS:
                     print(format_long % (PyKCS11.CKA[q], PyKCS11.CKO[a], a))
                 elif q == PyKCS11.CKA_CERTIFICATE_TYPE:
                     print(format_long % (PyKCS11.CKA[q], PyKCS11.CKC[a], a))
                 elif q == PyKCS11.CKA_KEY_TYPE:
                     print(format_long % (PyKCS11.CKA[q], PyKCS11.CKK[a], a))
+                elif value is not a:
+                    key_type = attrDict.get(PyKCS11.CKA_KEY_TYPE)
+                    print(
+                        format_normal % (PyKCS11.CKA[q], unpacked(q, value, key_type))
+                    )
                 elif session.isBin(q):
                     print(format_binary % (PyKCS11.CKA[q], len(a)))
                     if a:
