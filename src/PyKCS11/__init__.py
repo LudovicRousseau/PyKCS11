@@ -1349,9 +1349,8 @@ MechanismMLKEM = Mechanism(CKM_ML_KEM, None)
 # CKA_HSS_LMS_TYPES and CKA_HSS_LMOTS_TYPES are CK_ULONG arrays with one
 # entry per level and the RFC 8554 type codes as values. Like
 # CKA_ALLOWED_MECHANISMS they are passed and read as binary data in the
-# native CK_ULONG layout, for example for two levels of LMS_SHA256_M32_H5 (5):
-# bytes((ctypes.c_ulong * 2)(5, 5)). unpackUlongArray() unpacks a value
-# read back.
+# native CK_ULONG layout: packUlongArray([5, 5]) for two levels of
+# LMS_SHA256_M32_H5, and unpackUlongArray() for a value read back.
 MechanismHSSGENERATEKEYPAIR = Mechanism(CKM_HSS_KEY_PAIR_GEN, None)
 MechanismHSS = Mechanism(CKM_HSS, None)
 
@@ -1526,6 +1525,31 @@ _UTF8_ATTRIBUTES = (
 
 def _unpackError(what, value):
     return PyKCS11Error(-3, f"{what}: {len(value)} bytes")
+
+
+def packUlongArray(values):
+    """
+    pack a list of int as a ``CK_ULONG`` array attribute value
+
+    For example ``CKA_HSS_LMS_TYPES`` and ``CKA_HSS_LMOTS_TYPES`` in an
+    HSS private key template (one RFC 8554 type code per level), or
+    ``CKA_ALLOWED_MECHANISMS``. The result has the native size and byte
+    order of ``CK_ULONG``; :func:`unpackUlongArray` is the reverse.
+
+    :param values: the array elements
+    :type values: list or tuple of int
+    :return: the binary value for a template
+    :rtype: bytes
+    :raises PyKCS11Error: (-3) if an element is not an int that fits in a
+      ``CK_ULONG``
+    """
+    values = list(values)
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in values):
+        raise PyKCS11Error(-3, f"not a list of int: {values!r}")
+    try:
+        return struct.pack(f"{len(values)}L", *values)
+    except struct.error as e:
+        raise PyKCS11Error(-3, f"not a CK_ULONG array: {e}") from e
 
 
 def unpackUlong(value):
@@ -2616,9 +2640,9 @@ class Session:
           ``CKA_HSS_LEVELS`` and the ``CKA_HSS_LMS_TYPES`` and
           ``CKA_HSS_LMOTS_TYPES`` ``CK_ULONG`` arrays (one RFC 8554 type
           code per level). Like ``CKA_ALLOWED_MECHANISMS`` the arrays are
-          binary data in the native ``CK_ULONG`` layout, for example
-          ``bytes((ctypes.c_ulong * 2)(5, 5))``, and read back as bytes
-          (unpack them with :func:`unpackUlongArray`).
+          binary data in the native ``CK_ULONG`` layout: give them with
+          :func:`packUlongArray`, for example ``packUlongArray([5, 5])``,
+          and unpack a value read back with :func:`unpackUlongArray`.
           ``CKA_HSS_KEYS_REMAINING`` gives the number of signatures left
           (read it as an int with ``getAttributeValue(...,
           typedV3=True)``) and :func:`sign` fails with

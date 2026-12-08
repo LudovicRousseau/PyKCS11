@@ -85,6 +85,34 @@ class TestUnpack(unittest.TestCase):
         self.assertEqual(PyKCS11.unpackUtf8(()), "")
         self.assertUnpackError(PyKCS11.unpackUtf8, b"\xff")
 
+    def test_pack_ulong_array(self):
+        types = [LMS_SHA256_M32_H10, LMS_SHA256_M32_H5]
+        for values in (types, tuple(types)):
+            with self.subTest(type=type(values)):
+                packed = PyKCS11.packUlongArray(values)
+                self.assertIsInstance(packed, bytes)
+                # native CK_ULONG layout, checked with ctypes
+                self.assertEqual(packed, bytes((ctypes.c_ulong * 2)(*types)))
+                self.assertEqual(PyKCS11.unpackUlongArray(packed), types)
+        self.assertEqual(PyKCS11.packUlongArray([]), b"")
+        self.assertEqual(
+            PyKCS11.unpackUlongArray(PyKCS11.packUlongArray([2**32 - 1])),
+            [2**32 - 1],
+        )
+        for bad in ([-1], [2 ** (8 * ULONG_SIZE)], [1.5], ["5"], [True], [None]):
+            with self.subTest(bad=bad):
+                self.assertUnpackError(PyKCS11.packUlongArray, bad)
+
+    def test_pack_ulong_array_in_template(self):
+        session = PyKCS11.Session(
+            PyKCS11.PyKCS11Lib(), PyKCS11.LowLevel.CK_SESSION_HANDLE()
+        )
+        packed = PyKCS11.packUlongArray([6, 5])
+        t = session._template2ckattrlist(  # pylint: disable=protected-access
+            [(PyKCS11.CKA_HSS_LMS_TYPES, packed)]
+        )
+        self.assertEqual(bytes(t[0].GetBin()), packed)
+
     def test_attribute(self):
         unpack = PyKCS11.unpackAttribute
         for attr, raw, expected in (
@@ -234,7 +262,7 @@ class TestUnpackToken(unittest.TestCase):
                 (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_AES),
                 (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
                 (PyKCS11.CKA_VALUE_LEN, 32),
-                (PyKCS11.CKA_ALLOWED_MECHANISMS, ck_ulong(*allowed)),
+                (PyKCS11.CKA_ALLOWED_MECHANISMS, PyKCS11.packUlongArray(allowed)),
             ]
         )
         try:

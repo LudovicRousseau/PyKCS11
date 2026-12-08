@@ -60,8 +60,8 @@ def private_template(lms_types, lmots_types, levels=None):
         (PyKCS11.CKA_EXTRACTABLE, PyKCS11.CK_FALSE),
         (PyKCS11.CKA_COPYABLE, PyKCS11.CK_FALSE),
         (PyKCS11.CKA_HSS_LEVELS, len(lms_types) if levels is None else levels),
-        (PyKCS11.CKA_HSS_LMS_TYPES, ulong_array(lms_types)),
-        (PyKCS11.CKA_HSS_LMOTS_TYPES, ulong_array(lmots_types)),
+        (PyKCS11.CKA_HSS_LMS_TYPES, PyKCS11.packUlongArray(lms_types)),
+        (PyKCS11.CKA_HSS_LMOTS_TYPES, PyKCS11.packUlongArray(lmots_types)),
     ]
 
 
