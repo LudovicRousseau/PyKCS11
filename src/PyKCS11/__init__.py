@@ -1236,6 +1236,64 @@ class DigestSession:
         return digest
 
 
+# PKCS#11 3.0 and 3.2 attributes with a CK_ULONG value (types from the
+# PKCS#11 v3.2 specification attribute tables)
+_V3_NUM_ATTRIBUTES = (
+    CKA_PROFILE_ID,
+    CKA_X2RATCHET_BAGSIZE,
+    CKA_X2RATCHET_NR,
+    CKA_X2RATCHET_NS,
+    CKA_X2RATCHET_PNS,
+    CKA_HSS_LEVELS,
+    CKA_HSS_LMS_TYPE,
+    CKA_HSS_LMOTS_TYPE,
+    CKA_HSS_KEYS_REMAINING,
+    CKA_PARAMETER_SET,
+    CKA_OBJECT_VALIDATION_FLAGS,
+    CKA_VALIDATION_TYPE,
+    CKA_VALIDATION_LEVEL,
+    CKA_VALIDATION_FLAG,
+    CKA_VALIDATION_AUTHORITY_TYPE,
+    CKA_TRUST_SERVER_AUTH,
+    CKA_TRUST_CLIENT_AUTH,
+    CKA_TRUST_CODE_SIGNING,
+    CKA_TRUST_EMAIL_PROTECTION,
+    CKA_TRUST_IPSEC_IKE,
+    CKA_TRUST_TIME_STAMPING,
+    CKA_TRUST_OCSP_SIGNING,
+)
+
+# PKCS#11 3.0 and 3.2 attributes with a CK_BBOOL value
+_V3_BOOL_ATTRIBUTES = (
+    CKA_X2RATCHET_BOBS1STMSG,
+    CKA_X2RATCHET_ISALICE,
+    CKA_ENCAPSULATE,
+    CKA_DECAPSULATE,
+)
+
+# PKCS#11 3.0 and 3.2 attributes with an attribute array value
+_V3_ATTRIBUTE_LIST_ATTRIBUTES = (
+    CKA_DERIVE_TEMPLATE,
+    CKA_ENCAPSULATE_TEMPLATE,
+    CKA_DECAPSULATE_TEMPLATE,
+)
+
+
+def _isV3LegacyBinary(p11_type, value):
+    """
+    is the value of a PKCS#11 3.x attribute given as binary data?
+
+    Before PKCS#11 3.x attributes were typed, the only way to set them was
+    a binary value (for example ``CKA_PARAMETER_SET`` as a packed
+    ``CK_ULONG``). Such values keep their binary encoding.
+    """
+    if p11_type in _V3_ATTRIBUTE_LIST_ATTRIBUTES:
+        return isinstance(value, (bytes, bytearray, ckbytelist))
+    if p11_type in _V3_NUM_ATTRIBUTES or p11_type in _V3_BOOL_ATTRIBUTES:
+        return isinstance(value, (bytes, bytearray, str, list, tuple, ckbytelist))
+    return False
+
+
 class Session:
     """Manage :func:`PyKCS11Lib.openSession` objects"""
 
@@ -1728,6 +1786,8 @@ class Session:
             CKA_VALUE_LEN,
         ):
             return True
+        if p11_type in _V3_NUM_ATTRIBUTES:
+            return True
         return False
 
     def isString(self, p11_type):
@@ -1775,6 +1835,8 @@ class Session:
             CKA_WRAP_WITH_TRUSTED,
         ):
             return True
+        if p11_type in _V3_BOOL_ATTRIBUTES:
+            return True
         return False
 
     def isBin(self, p11_type):
@@ -1799,20 +1861,26 @@ class Session:
         """
         if p11_type in (CKA_WRAP_TEMPLATE, CKA_UNWRAP_TEMPLATE):
             return True
+        if p11_type in _V3_ATTRIBUTE_LIST_ATTRIBUTES:
+            return True
         return False
 
     def _template2ckattrlist(self, template):
         t = PyKCS11.LowLevel.ckattrlist(len(template))
         for x, attr in enumerate(template):
-            if self.isNum(attr[0]):
+            # PKCS#11 3.x attributes were encoded as binary data before they
+            # were added to isNum()/isBool()/isAttributeList(). Keep that
+            # encoding for binary values so existing templates still work.
+            legacyBin = _isV3LegacyBinary(attr[0], attr[1])
+            if not legacyBin and self.isNum(attr[0]):
                 t[x].SetNum(attr[0], int(attr[1]))
-            elif self.isString(attr[0]):
+            elif not legacyBin and self.isString(attr[0]):
                 t[x].SetString(attr[0], str(attr[1]))
-            elif self.isBool(attr[0]):
+            elif not legacyBin and self.isBool(attr[0]):
                 t[x].SetBool(attr[0], attr[1] == CK_TRUE)
-            elif self.isAttributeList(attr[0]):
+            elif not legacyBin and self.isAttributeList(attr[0]):
                 t[x].SetList(attr[0], self._template2ckattrlist(attr[1]))
-            elif self.isBin(attr[0]):
+            elif legacyBin or self.isBin(attr[0]):
                 attrBin = attr[1]
                 attrStr = attr[1]
                 if isinstance(attr[1], int):
