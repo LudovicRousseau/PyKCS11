@@ -195,9 +195,9 @@ static CK_RV impl_CloseAllSessions(CK_SLOT_ID slotID)
  * FAKE_STATEFUL_SIGNATURES one-time keys:
  * - HSS: CKA_HSS_LEVELS, CKA_HSS_LMS_TYPES and CKA_HSS_LMOTS_TYPES in the
  *   private key template (spec 6.65.4);
- * - XMSS, XMSS^MT: a CK_ULONG CKA_PARAMETER_SET, looked up in the public
- *   key template first, then in the private key template. The fake module
- *   does not check which of the two a token requires.
+ * - XMSS, XMSS^MT: a CK_ULONG CKA_PARAMETER_SET in the public key
+ *   template (spec 6.66.6 and 6.66.7). The spec names CKR_KEY_EXHAUSTED
+ *   for HSS only; the fake module also returns it for XMSS keys.
  * Each C_Sign with the signature mechanism of the key type (CKM_HSS,
  * CKM_XMSS, CKM_XMSSMT) that returns a signature uses one one-time key;
  * C_Sign returns CKR_KEY_EXHAUSTED when none are left. C_GetAttributeValue
@@ -389,13 +389,11 @@ static CK_RV hss_scheme(CK_ATTRIBUTE *pTemplate, CK_ULONG ulCount)
 		stateful.lmots_types);
 }
 
-/* XMSS, XMSS^MT: a CK_ULONG CKA_PARAMETER_SET, public template first */
-static CK_RV xmss_scheme(CK_ATTRIBUTE *pPublic, CK_ULONG ulPublicCount,
-	CK_ATTRIBUTE *pPrivate, CK_ULONG ulPrivateCount)
+/* XMSS, XMSS^MT: a CK_ULONG CKA_PARAMETER_SET in the public key template
+ * (spec 6.66.6 and 6.66.7) */
+static CK_RV xmss_scheme(CK_ATTRIBUTE *pPublic, CK_ULONG ulPublicCount)
 {
 	CK_ATTRIBUTE *a = find_attribute(pPublic, ulPublicCount, CKA_PARAMETER_SET);
-	if (a == NULL)
-		a = find_attribute(pPrivate, ulPrivateCount, CKA_PARAMETER_SET);
 	if (a == NULL || a->pValue == NULL)
 		return CKR_TEMPLATE_INCOMPLETE;
 	if (a->ulValueLen != sizeof(CK_ULONG))
@@ -435,8 +433,7 @@ static CK_RV impl_GenerateKeyPair(CK_SESSION_HANDLE hSession,
 	if (pMechanism->mechanism == CKM_HSS_KEY_PAIR_GEN)
 		rv = hss_scheme(pPrivateKeyTemplate, ulPrivateKeyAttributeCount);
 	else
-		rv = xmss_scheme(pPublicKeyTemplate, ulPublicKeyAttributeCount,
-			pPrivateKeyTemplate, ulPrivateKeyAttributeCount);
+		rv = xmss_scheme(pPublicKeyTemplate, ulPublicKeyAttributeCount);
 	if (rv != CKR_OK)
 		return rv;
 
@@ -538,7 +535,8 @@ static CK_RV impl_GetAttributeValue(CK_SESSION_HANDLE hSession,
 			if (pub)
 				goto invalid;
 			/* spec 6.65.3 (HSS): sensitive, not extractable, not
-			 * copyable; the fake module does the same for XMSS */
+			 * copyable; 6.66.4 and 6.66.5 (XMSS, XMSS^MT): sensitive,
+			 * not extractable */
 			r = get_attribute(a, a->type == CKA_SENSITIVE ? &yes : &no,
 				sizeof(CK_BBOOL));
 			break;

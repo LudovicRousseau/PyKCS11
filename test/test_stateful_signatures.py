@@ -386,9 +386,9 @@ def xmss_private_template(key_type):
         (PyKCS11.CKA_KEY_TYPE, key_type),
         (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
         (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
+        # spec 6.66.4 and 6.66.5: sensitive and not extractable
         (PyKCS11.CKA_SENSITIVE, PyKCS11.CK_TRUE),
         (PyKCS11.CKA_EXTRACTABLE, PyKCS11.CK_FALSE),
-        (PyKCS11.CKA_COPYABLE, PyKCS11.CK_FALSE),
     ]
 
 
@@ -464,6 +464,17 @@ class TestXMSSFake(FakeStatefulBase):
             )
         self.assertEqual(cm.exception.value, PyKCS11.CKR_TEMPLATE_INCOMPLETE)
 
+    def test_generate_parameter_set_in_private_template(self):
+        # spec 6.66.6: the parameter set comes from the public key template
+        template = xmss_public_template(PyKCS11.CKK_XMSS, XMSS_SHA2_10_256)
+        with self.assertRaises(PyKCS11.PyKCS11Error) as cm:
+            self.session.generateKeyPair(
+                template[:-1],
+                xmss_private_template(PyKCS11.CKK_XMSS) + template[-1:],
+                PyKCS11.MechanismXMSSGENERATEKEYPAIR,
+            )
+        self.assertEqual(cm.exception.value, PyKCS11.CKR_TEMPLATE_INCOMPLETE)
+
     def test_attributes(self):
         for name, generate, _, key_type, parameter_set in XMSS_FAMILIES:
             with self.subTest(family=name):
@@ -482,20 +493,22 @@ class TestXMSSFake(FakeStatefulBase):
                 self.assertEqual(read_set, parameter_set)
                 self.assertEqual(bytes(value), b"fake stateful public key")
 
-                sensitive, extractable, copyable, priv_value = (
+                # the mechanism contributes CKA_PARAMETER_SET to the
+                # private key (spec 6.66.6)
+                priv_set, sensitive, extractable, priv_value = (
                     self.session.getAttributeValue(
                         priv,
                         [
+                            PyKCS11.CKA_PARAMETER_SET,
                             PyKCS11.CKA_SENSITIVE,
                             PyKCS11.CKA_EXTRACTABLE,
-                            PyKCS11.CKA_COPYABLE,
                             PyKCS11.CKA_VALUE,
                         ],
                     )
                 )
+                self.assertEqual(priv_set, parameter_set)
                 self.assertIs(sensitive, True)
                 self.assertIs(extractable, False)
-                self.assertIs(copyable, False)
                 self.assertIsNone(priv_value)
 
     def test_hss_attributes_invalid(self):
