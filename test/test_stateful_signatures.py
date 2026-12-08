@@ -3,12 +3,12 @@
 # pylint: disable=missing-function-docstring
 
 import ctypes
-import gc
 import unittest
 
 from PyKCS11 import PyKCS11
 
-from .fake_pkcs11.build import build_fake_module
+from .cases import FakeModuleTestCase, TokenTestCase
+from .ck_structs import ck_ulong
 
 # RFC 8554 type codes
 LMS_SHA256_M32_H5 = 5
@@ -25,11 +25,6 @@ XMSSMT_SHA2_40_4_256 = 0x00000004
 FAKE_STATEFUL_PUBLIC_KEY = 0x201
 FAKE_STATEFUL_PRIVATE_KEY = 0x202
 FAKE_STATEFUL_SIGNATURES = 2
-
-
-def ulong_array(values):
-    """CK_ULONG array attribute value (CKA_HSS_LMS_TYPES, ...)"""
-    return bytes((ctypes.c_ulong * len(values))(*values))
 
 
 def from_ulong_array(value):
@@ -107,11 +102,11 @@ class TestHSSEncoding(unittest.TestCase):
                 self.assertTrue(self.session.isBin(attr))
                 # an int value is encoded as a CK_ULONG
                 t = self.encode([(attr, 3)])
-                self.assertEqual(bytes(t[0].GetBin()), ulong_array([3]))
+                self.assertEqual(bytes(t[0].GetBin()), ck_ulong(3))
 
     def test_numeric_attribute_legacy_binary(self):
         # in PyKCS11 1.5.21 the only way to set these was a packed CK_ULONG
-        packed = ulong_array([2])
+        packed = ck_ulong(2)
         t = self.encode([(PyKCS11.CKA_HSS_LEVELS, packed)])
         self.assertEqual(bytes(t[0].GetBin()), packed)
 
@@ -120,7 +115,7 @@ class TestHSSEncoding(unittest.TestCase):
             with self.subTest(attr=PyKCS11.CKA[attr]):
                 self.assertFalse(self.session.isNum(attr))
                 self.assertTrue(self.session.isBin(attr))
-                value = ulong_array([LMS_SHA256_M32_H10, LMS_SHA256_M32_H5])
+                value = ck_ulong(LMS_SHA256_M32_H10, LMS_SHA256_M32_H5)
                 t = self.encode([(attr, value)])
                 self.assertEqual(bytes(t[0].GetBin()), value)
                 self.assertEqual(
@@ -129,24 +124,7 @@ class TestHSSEncoding(unittest.TestCase):
                 )
 
 
-class FakeStatefulBase(unittest.TestCase):
-    variant = "default"
-
-    def setUp(self):
-        path = build_fake_module(self.variant)
-        if path is None:
-            self.skipTest("the fake PKCS#11 module cannot be built here")
-        self.dll = ctypes.CDLL(path)
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load(path)
-        self.session = self.pkcs11.openSession(1, PyKCS11.CKF_SERIAL_SESSION)
-
-    def tearDown(self):
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
-
+class FakeStatefulBase(FakeModuleTestCase):
     def last_stateful(self):
         state = FAKE_STATEFUL()
         self.dll.fake_pkcs11_last_stateful(ctypes.byref(state))
@@ -261,8 +239,8 @@ class TestHSSFake(FakeStatefulBase):
         )
         self.assertEqual(levels, 2)
         # the CK_ULONG arrays stay binary data, in the native layout
-        self.assertEqual(bytes(lms), ulong_array(self.LMS))
-        self.assertEqual(bytes(lmots), ulong_array(self.LMOTS))
+        self.assertEqual(bytes(lms), ck_ulong(*self.LMS))
+        self.assertEqual(bytes(lmots), ck_ulong(*self.LMOTS))
         self.assertEqual(from_ulong_array(lms), self.LMS)
         self.assertEqual(from_ulong_array(lmots), self.LMOTS)
         self.assertIsInstance(remaining, int)
@@ -320,6 +298,18 @@ class TestHSSFake(FakeStatefulBase):
                     else:
                         self.assertIsInstance(value, tuple)
 
+    def test_fragmented_read(self):
+        # CKA_HSS_LMS_TYPE is not a private key attribute:
+        # getAttributeValue() reads the attributes one by one
+        _, priv = self.keypair()
+        attrs = [PyKCS11.CKA_HSS_LMS_TYPE, PyKCS11.CKA_HSS_LEVELS]
+        self.assertEqual(
+            self.session.getAttributeValue(priv, attrs, typedV3=True), [None, 2]
+        )
+        levels = self.session.getAttributeValue(priv, attrs, allAsBinary=True)
+        self.assertIsNone(levels[0])
+        self.assertEqual(bytes(levels[1]), ck_ulong(2))
+
     def test_private_value_sensitive(self):
         _, priv = self.keypair()
         sensitive, extractable, copyable, value = self.session.getAttributeValue(
@@ -358,30 +348,10 @@ class TestHSSFake(FakeStatefulBase):
         self.assertEqual(str(cm.exception), "CKR_KEY_EXHAUSTED (0x00000203)")
 
 
-class TestHSS(unittest.TestCase):
+class TestHSS(TokenTestCase):
     """HSS on the token (skipped when the token has no HSS)"""
 
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        mechanisms = self.pkcs11.getMechanismList(self.slot)
-        for m in ("CKM_HSS_KEY_PAIR_GEN", "CKM_HSS"):
-            if m not in mechanisms:
-                del self.pkcs11
-                gc.collect()
-                self.skipTest(f"{m} is not supported by the token")
-        self.session = self.pkcs11.openSession(
-            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
+    required_mechanisms = ("CKM_HSS_KEY_PAIR_GEN", "CKM_HSS")
 
     def test_sign_verify(self):
         pub, priv = self.session.generateKeyPair(
@@ -478,7 +448,7 @@ class TestXMSSEncoding(unittest.TestCase):
         t = session._template2ckattrlist(  # pylint: disable=protected-access
             [(PyKCS11.CKA_PARAMETER_SET, XMSS_SHA2_10_256)]
         )
-        self.assertEqual(bytes(t[0].GetBin()), ulong_array([XMSS_SHA2_10_256]))
+        self.assertEqual(bytes(t[0].GetBin()), ck_ulong(XMSS_SHA2_10_256))
 
 
 class TestXMSSFake(FakeStatefulBase):
@@ -567,7 +537,7 @@ class TestXMSSFake(FakeStatefulBase):
                     )
                 )
                 # binary by default, as in PyKCS11 1.5.21
-                self.assertEqual(bytes(priv_set), ulong_array([parameter_set]))
+                self.assertEqual(bytes(priv_set), ck_ulong(parameter_set))
                 self.assertIs(sensitive, True)
                 self.assertIs(extractable, False)
                 self.assertIsNone(priv_value)
@@ -590,7 +560,7 @@ class TestXMSSFake(FakeStatefulBase):
             self.session.getAttributeValue(
                 priv, [PyKCS11.CKA_HSS_LEVELS, PyKCS11.CKA_PARAMETER_SET]
             ),
-            [None, tuple(ulong_array([XMSS_SHA2_10_256]))],
+            [None, tuple(ck_ulong(XMSS_SHA2_10_256))],
         )
 
     def test_sign_uses_one_time_keys(self):
@@ -624,31 +594,8 @@ class TestXMSSFake(FakeStatefulBase):
         self.assertEqual(self.last_stateful().signatures, 1)
 
 
-class TestXMSS(unittest.TestCase):
+class TestXMSS(TokenTestCase):
     """XMSS and XMSS^MT on the token (skipped when the token has none)"""
-
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        self.mechanisms = self.pkcs11.getMechanismList(self.slot)
-        if not {"CKM_XMSS_KEY_PAIR_GEN", "CKM_XMSSMT_KEY_PAIR_GEN"} & set(
-            self.mechanisms
-        ):
-            del self.pkcs11
-            gc.collect()
-            self.skipTest("XMSS and XMSS^MT are not supported by the token")
-        self.session = self.pkcs11.openSession(
-            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
 
     def test_sign_verify(self):
         # the smallest parameter sets: XMSS-SHA2_10_256, XMSSMT-SHA2_20/2_256

@@ -133,6 +133,9 @@ static CK_RV impl_GetTokenInfo(CK_SLOT_ID slotID, CK_TOKEN_INFO *pInfo)
 	pad((CK_UTF8CHAR *)pInfo->serialNumber, sizeof(pInfo->serialNumber), "0001");
 	pad((CK_UTF8CHAR *)pInfo->utcTime, sizeof(pInfo->utcTime), "");
 	pInfo->flags = CKF_TOKEN_INITIALIZED;
+	/* PyKCS11 maps CK_UNAVAILABLE_INFORMATION to -1 */
+	pInfo->ulMaxSessionCount = CK_UNAVAILABLE_INFORMATION;
+	pInfo->ulMaxRwSessionCount = CK_UNAVAILABLE_INFORMATION;
 	pInfo->ulMaxPinLen = 32;
 	pInfo->ulMinPinLen = 4;
 	return CKR_OK;
