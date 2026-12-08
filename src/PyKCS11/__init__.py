@@ -1350,7 +1350,8 @@ MechanismMLKEM = Mechanism(CKM_ML_KEM, None)
 # entry per level and the RFC 8554 type codes as values. Like
 # CKA_ALLOWED_MECHANISMS they are passed and read as binary data in the
 # native CK_ULONG layout, for example for two levels of LMS_SHA256_M32_H5 (5):
-# bytes((ctypes.c_ulong * 2)(5, 5)).
+# bytes((ctypes.c_ulong * 2)(5, 5)). unpackUlongArray() unpacks a value
+# read back.
 MechanismHSSGENERATEKEYPAIR = Mechanism(CKM_HSS_KEY_PAIR_GEN, None)
 MechanismHSS = Mechanism(CKM_HSS, None)
 
@@ -1485,13 +1486,181 @@ def _decodeV3(p11_type, value):
     False. Other attributes are returned unchanged.
     """
     if p11_type in _V3_NUM_ATTRIBUTES:
-        if len(value) != struct.calcsize("L"):
+        if len(value) != _ULONG_SIZE:
             return 0
-        return struct.unpack("L", bytes(value))[0]
+        return unpackUlong(value)
     if p11_type in _V3_BOOL_ATTRIBUTES:
         if len(value) != 1:
             return False
-        return value[0] != CK_FALSE
+        return unpackBool(value)
+    return value
+
+
+# Helpers to unpack attribute values read as binary data (the default for
+# the PKCS#11 3.x attributes, and every attribute with allAsBinary=True).
+# CK_ULONG has the size and byte order of the C unsigned long of the
+# platform: 8 bytes on 64-bit Linux and macOS, 4 bytes on Windows.
+_ULONG_SIZE = struct.calcsize("L")
+
+# CK_ULONG arrays (CK_ULONG_PTR / CK_MECHANISM_TYPE_PTR in the specification)
+_ULONG_ARRAY_ATTRIBUTES = (
+    CKA_ALLOWED_MECHANISMS,
+    CKA_HSS_LMS_TYPES,
+    CKA_HSS_LMOTS_TYPES,
+)
+
+# CK_VERSION
+_VERSION_ATTRIBUTES = (CKA_VALIDATION_VERSION,)
+
+# CK_UTF8CHAR arrays (RFC 2279 strings, not NUL terminated)
+_UTF8_ATTRIBUTES = (
+    CKA_UNIQUE_ID,
+    CKA_VALIDATION_MODULE_ID,
+    CKA_VALIDATION_COUNTRY,
+    CKA_VALIDATION_CERTIFICATE_IDENTIFIER,
+    CKA_VALIDATION_CERTIFICATE_URI,
+    CKA_VALIDATION_VENDOR_URI,
+    CKA_VALIDATION_PROFILE,
+)
+
+
+def _unpackError(what, value):
+    return PyKCS11Error(-3, f"{what}: {len(value)} bytes")
+
+
+def unpackUlong(value):
+    """
+    unpack a ``CK_ULONG`` attribute value read as binary data
+
+    For example ``CKA_PARAMETER_SET`` or ``CKA_HSS_KEYS_REMAINING`` read
+    without ``typedV3=True``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the value
+    :rtype: int
+    :raises PyKCS11Error: (-3) if the value is not ``sizeof(CK_ULONG)``
+      bytes long
+    """
+    if len(value) != _ULONG_SIZE:
+        raise _unpackError("not a CK_ULONG", value)
+    return struct.unpack("L", bytes(value))[0]
+
+
+def unpackBool(value):
+    """
+    unpack a ``CK_BBOOL`` attribute value read as binary data
+
+    For example ``CKA_ENCAPSULATE`` read without ``typedV3=True``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the value
+    :rtype: bool
+    :raises PyKCS11Error: (-3) if the value is not 1 byte long
+    """
+    if len(value) != 1:
+        raise _unpackError("not a CK_BBOOL", value)
+    return bytes(value)[0] != CK_FALSE
+
+
+def unpackUlongArray(value):
+    """
+    unpack a ``CK_ULONG`` array attribute value read as binary data
+
+    For example ``CKA_HSS_LMS_TYPES``, ``CKA_HSS_LMOTS_TYPES`` or
+    ``CKA_ALLOWED_MECHANISMS``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the array elements
+    :rtype: list of int
+    :raises PyKCS11Error: (-3) if the length is not a multiple of
+      ``sizeof(CK_ULONG)``
+    """
+    if len(value) % _ULONG_SIZE:
+        raise _unpackError("not a CK_ULONG array", value)
+    count = len(value) // _ULONG_SIZE
+    return list(struct.unpack(f"{count}L", bytes(value)))
+
+
+def unpackVersion(value):
+    """
+    unpack a ``CK_VERSION`` attribute value read as binary data
+
+    For example ``CKA_VALIDATION_VERSION``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: (major, minor), like :attr:`CK_INFO.cryptokiVersion`
+    :rtype: tuple
+    :raises PyKCS11Error: (-3) if the value is not 2 bytes long
+    """
+    if len(value) != 2:
+        raise _unpackError("not a CK_VERSION", value)
+    major, minor = bytes(value)
+    return (major, minor)
+
+
+def unpackUtf8(value):
+    """
+    unpack a ``CK_UTF8CHAR`` array attribute value read as binary data
+
+    For example ``CKA_UNIQUE_ID`` or ``CKA_VALIDATION_MODULE_ID``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the string
+    :rtype: str
+    :raises PyKCS11Error: (-3) if the value is not valid UTF-8
+    """
+    try:
+        return bytes(value).decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise PyKCS11Error(-3, f"not UTF-8: {e}") from e
+
+
+def unpackAttribute(p11_type, value):
+    """
+    unpack an attribute value read as binary data, by attribute type
+
+    Handles the attributes that :func:`Session.getAttributeValue` returns
+    as binary data by default although they have a defined layout:
+
+    - the PKCS#11 3.x ``CK_ULONG`` attributes (``CKA_PARAMETER_SET``...)
+      with :func:`unpackUlong` and ``CK_BBOOL`` attributes
+      (``CKA_ENCAPSULATE``...) with :func:`unpackBool`, as
+      ``typedV3=True`` does;
+    - the ``CK_ULONG`` arrays ``CKA_ALLOWED_MECHANISMS``,
+      ``CKA_HSS_LMS_TYPES`` and ``CKA_HSS_LMOTS_TYPES`` with
+      :func:`unpackUlongArray`;
+    - ``CKA_VALIDATION_VERSION`` with :func:`unpackVersion`;
+    - the ``CK_UTF8CHAR`` attributes ``CKA_UNIQUE_ID`` and
+      ``CKA_VALIDATION_*`` strings with :func:`unpackUtf8`.
+
+    Any other attribute, and None (an attribute
+    :func:`Session.getAttributeValue_fragmented` could not read), is
+    returned unchanged. Attribute lists (``CKA_WRAP_TEMPLATE``,
+    ``CKA_DERIVE_TEMPLATE``...) cannot be unpacked: the value read holds
+    pointers into the module memory.
+
+    :param p11_type: PKCS#11 type like `CKA_PARAMETER_SET`
+    :param value: value from :func:`Session.getAttributeValue`
+    :return: the unpacked value
+    :raises PyKCS11Error: (-3) if the value does not have the layout of
+      its type
+    """
+    if value is None:
+        return None
+    for table, unpack in (
+        (_V3_NUM_ATTRIBUTES, unpackUlong),
+        (_V3_BOOL_ATTRIBUTES, unpackBool),
+        (_ULONG_ARRAY_ATTRIBUTES, unpackUlongArray),
+        (_VERSION_ATTRIBUTES, unpackVersion),
+        (_UTF8_ATTRIBUTES, unpackUtf8),
+    ):
+        if p11_type in table:
+            return unpack(value)
     return value
 
 
@@ -2448,7 +2617,8 @@ class Session:
           ``CKA_HSS_LMOTS_TYPES`` ``CK_ULONG`` arrays (one RFC 8554 type
           code per level). Like ``CKA_ALLOWED_MECHANISMS`` the arrays are
           binary data in the native ``CK_ULONG`` layout, for example
-          ``bytes((ctypes.c_ulong * 2)(5, 5))``, and read back as bytes.
+          ``bytes((ctypes.c_ulong * 2)(5, 5))``, and read back as bytes
+          (unpack them with :func:`unpackUlongArray`).
           ``CKA_HSS_KEYS_REMAINING`` gives the number of signatures left
           (read it as an int with ``getAttributeValue(...,
           typedV3=True)``) and :func:`sign` fails with
@@ -2522,7 +2692,10 @@ class Session:
           attributes (``CKA_PARAMETER_SET``, ``CKA_ENCAPSULATE``,
           ``CKA_HSS_KEYS_REMAINING``...) to int and bool; default is False,
           which returns them as binary data, as in PyKCS11 1.5.21.
-          Ignored when allAsBinary is True.
+          Ignored when allAsBinary is True. :func:`unpackAttribute` and
+          the other ``unpack*()`` functions unpack binary values,
+          including the ``CK_ULONG`` arrays, ``CK_VERSION`` and UTF-8
+          attributes that ``typedV3`` leaves binary.
         :type typedV3: Boolean
         :return: a list of values corresponding to the list of attributes
         :rtype: list
@@ -2563,8 +2736,8 @@ class Session:
         for x in range(len(attr)):
             if allAsBinary:
                 res.append(valTemplate[x].GetBin())
-            elif typedV3 and _isV3Typed(attr[x]):
-                res.append(_decodeV3(attr[x], valTemplate[x].GetBin()))
+            elif typedV3 and _isV3Typed(valTemplate[x].GetType()):
+                res.append(_decodeV3(valTemplate[x].GetType(), valTemplate[x].GetBin()))
             elif valTemplate[x].IsNum():
                 res.append(valTemplate[x].GetNum())
             elif valTemplate[x].IsBool():
