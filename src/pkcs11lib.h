@@ -39,6 +39,19 @@ class CPKCS11Lib
 	void *m_hLib;
 #endif
 	CK_FUNCTION_LIST* m_pFunc;
+#ifndef SWIG
+	// PKCS#11 3.x function lists from C_GetInterface, used only by the
+	// 3.x functions. All 2.40 functions keep using m_pFunc from
+	// C_GetFunctionList, whatever the module offers.
+	CK_FUNCTION_LIST_3_0* m_pFunc30;
+	CK_FUNCTION_LIST_3_2* m_pFunc32;
+	CK_VERSION m_InterfaceVersion;
+	CK_FLAGS m_InterfaceFlags;
+	CK_C_GetInterfaceList m_pC_GetInterfaceList;
+
+	void LoadInterface();
+	void ResetInterface();
+#endif
 
 public:
 	CPKCS11Lib(void);
@@ -46,6 +59,16 @@ public:
 	CK_RV Load(const char* szLib);
 	bool Unload();
 	void Duplicate(CPKCS11Lib *ref);
+
+	// version of the 3.x function list, CKR_FUNCTION_NOT_SUPPORTED if none
+	CK_RV GetInterfaceVersion(CK_VERSION* pVersion);
+
+	// names (each terminated by a NUL byte), versions (major << 8 | minor)
+	// and flags of the interfaces offered by the module
+	CK_RV C_GetInterfaceList(
+		vector<unsigned char>& interfaceNames,
+		vector<unsigned long>& interfaceVersions,
+		vector<unsigned long>& interfaceFlags);
 
 	CK_RV C_Initialize();
 	CK_RV C_Finalize();

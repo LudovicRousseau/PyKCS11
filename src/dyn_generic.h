@@ -92,6 +92,19 @@ typedef void (*function_ptr)(void);
     int SYS_dyn_GetAddress(void *handle, function_ptr *function_ptr,
         const char *function_name);
 
+	/**
+	 * get the address of an optional function from a dynamically loaded
+	 * library. Same as SYS_dyn_GetAddress() but does not log an error when
+	 * the function is not exported.
+	 * @param handle handle returned by SYS_dyn_LoadLibrary()
+	 * @param function_ptr address to store the function address
+	 * @param function_name function name
+	 * @retval 0 if OK
+	 * @retval -1 if not found and pvFHandle is set to NULL
+	 */
+    int SYS_dyn_GetOptionalAddress(void *handle, function_ptr *function_ptr,
+        const char *function_name);
+
 #ifdef __cplusplus
 }
 #endif

@@ -107,4 +107,14 @@ int SYS_dyn_GetAddress(void *pvLHandle, function_ptr *pvFHandle,
 	return rv;
 }
 
+int SYS_dyn_GetOptionalAddress(void *pvLHandle, function_ptr *pvFHandle,
+        const char *pcFunction)
+{
+	*pvFHandle = NULL;
+	*pvFHandle = (function_ptr)GetProcAddress(pvLHandle, pcFunction);
+
+	/* the function is optional: no error display if it is not found */
+	return (*pvFHandle == NULL) ? -1 : 0;
+}
+
 #endif	/* WIN32 */

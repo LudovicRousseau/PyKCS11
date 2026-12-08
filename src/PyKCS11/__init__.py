@@ -602,6 +602,52 @@ class PyKCS11Lib:
         i.libraryVersion = (info.libraryVersion.major, info.libraryVersion.minor)
         return i
 
+    def getInterfaceVersion(self):
+        """
+        version of the PKCS#11 3.x interface (from C_GetInterface) used
+        for the PKCS#11 3.x functions
+
+        All PKCS#11 2.40 functions always use the function list returned by
+        C_GetFunctionList, whatever this method returns.
+
+        :return: the version as a (major, minor) tuple, or None if the
+          module offers no PKCS#11 3.x interface
+        :rtype: tuple or None
+        """
+        version = PyKCS11.LowLevel.CK_VERSION()
+        rv = self.lib.GetInterfaceVersion(version)
+        if rv == CKR_FUNCTION_NOT_SUPPORTED:
+            return None
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return (version.major, version.minor)
+
+    def getInterfaceList(self):
+        """
+        C_GetInterfaceList
+
+        :return: the interfaces offered by the module, as a list of
+          (name, (major, minor), flags) tuples
+        :rtype: list
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module does not export C_GetInterfaceList (PKCS#11 2.40 module)
+        """
+        names = PyKCS11.LowLevel.ckbytelist()
+        versions = PyKCS11.LowLevel.ckulonglist()
+        flags = PyKCS11.LowLevel.ckulonglist()
+        rv = self.lib.C_GetInterfaceList(names, versions, flags)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+        # names are NUL terminated, one per interface
+        interface_names = bytes(names).split(b"\0")[: len(versions)]
+        interfaces = []
+        for name, version, flag in zip(interface_names, versions, flags):
+            interfaces.append(
+                (name.decode("utf-8", "replace"), (version >> 8, version & 0xFF), flag)
+            )
+        return interfaces
+
     def getSlotList(self, tokenPresent=False):
         """
         C_GetSlotList

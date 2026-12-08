@@ -81,4 +81,24 @@ int SYS_dyn_GetAddress(void *handle, function_ptr *func_ptr,
 	return rv;
 } /* SYS_dyn_GetAddress */
 
+int SYS_dyn_GetOptionalAddress(void *handle, function_ptr *func_ptr,
+	const char *function_name)
+{
+	char new_function_name[256];
+
+	/* Some platforms might need a leading underscore for the symbol */
+	snprintf(new_function_name, sizeof(new_function_name), "_%s",
+		function_name);
+
+	*func_ptr = NULL;
+	*func_ptr = dlsym(handle, new_function_name);
+
+	/* Failed? Try again without the leading underscore */
+	if (*func_ptr == NULL)
+		*func_ptr = dlsym(handle, function_name);
+
+	/* the function is optional: no log if it is not found */
+	return (*func_ptr == NULL) ? -1 : 0;
+} /* SYS_dyn_GetOptionalAddress */
+
 #endif	/* HAVE_DLFCN_H && !HAVE_DL_H && !__APPLE__ */

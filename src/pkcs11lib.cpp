@@ -27,10 +27,60 @@ CPKCS11Lib::CPKCS11Lib(void):
 m_hLib(0),
 m_pFunc(NULL)
 {
+	ResetInterface();
 }
 
 CPKCS11Lib::~CPKCS11Lib(void)
 {
+}
+
+void CPKCS11Lib::ResetInterface()
+{
+	m_pFunc30 = NULL;
+	m_pFunc32 = NULL;
+	m_InterfaceVersion.major = 0;
+	m_InterfaceVersion.minor = 0;
+	m_InterfaceFlags = 0;
+	m_pC_GetInterfaceList = NULL;
+}
+
+/* Get the PKCS#11 3.x function list, if the module offers one.
+ * This is optional: any failure leaves the 3.x lists NULL and changes
+ * nothing for the 2.40 functions, which keep using m_pFunc. */
+void CPKCS11Lib::LoadInterface()
+{
+	static CK_UTF8CHAR interfaceName[] = "PKCS 11";
+	CK_VERSION versions[] = { {3, 2}, {3, 0} };
+	CK_C_GetInterface pC_GetInterface;
+
+	ResetInterface();
+
+	SYS_dyn_GetOptionalAddress(m_hLib, (function_ptr *)&m_pC_GetInterfaceList,
+		"C_GetInterfaceList");
+	SYS_dyn_GetOptionalAddress(m_hLib, (function_ptr *)&pC_GetInterface,
+		"C_GetInterface");
+	if (!pC_GetInterface)
+		return;
+
+	for (size_t i=0; i<sizeof(versions)/sizeof(versions[0]); i++)
+	{
+		CK_INTERFACE *pInterface = NULL;
+		CK_RV rv = pC_GetInterface(interfaceName, &versions[i], &pInterface, 0);
+		if (CKR_OK != rv || !pInterface || !pInterface->pFunctionList)
+			continue;
+
+		// use the version of the returned list, not the requested one
+		CK_VERSION version = *(CK_VERSION *)pInterface->pFunctionList;
+		if (version.major < 3)
+			continue;
+
+		m_pFunc30 = (CK_FUNCTION_LIST_3_0 *)pInterface->pFunctionList;
+		if (version.major > 3 || version.minor >= 2)
+			m_pFunc32 = (CK_FUNCTION_LIST_3_2 *)pInterface->pFunctionList;
+		m_InterfaceVersion = version;
+		m_InterfaceFlags = pInterface->flags;
+		return;
+	}
 }
 
 CK_RV CPKCS11Lib::Load(const char* szLib)
@@ -54,6 +104,9 @@ CK_RV CPKCS11Lib::Load(const char* szLib)
 		return rv;
 	}
 
+	// optional PKCS#11 3.x interface, for the 3.x functions only
+	LoadInterface();
+
 	rv = C_Initialize();
 	if (CKR_OK != rv  && CKR_CRYPTOKI_ALREADY_INITIALIZED != rv)
 		return rv;
@@ -73,6 +126,7 @@ bool CPKCS11Lib::Unload()
 	}
 	m_hLib = 0;
 	m_pFunc = NULL;
+	ResetInterface();
 	return bRes;
 }
 
@@ -81,6 +135,69 @@ void CPKCS11Lib::Duplicate(CPKCS11Lib *ref)
 {
     m_hLib = ref->m_hLib;
     m_pFunc = ref->m_pFunc;
+    m_pFunc30 = ref->m_pFunc30;
+    m_pFunc32 = ref->m_pFunc32;
+    m_InterfaceVersion = ref->m_InterfaceVersion;
+    m_InterfaceFlags = ref->m_InterfaceFlags;
+    m_pC_GetInterfaceList = ref->m_pC_GetInterfaceList;
+}
+
+CK_RV CPKCS11Lib::GetInterfaceVersion(CK_VERSION* pVersion)
+{
+	if (!m_pFunc30)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+	if (!pVersion)
+		return CKR_ARGUMENTS_BAD;
+	*pVersion = m_InterfaceVersion;
+	return CKR_OK;
+}
+
+CK_RV CPKCS11Lib::C_GetInterfaceList(
+	vector<unsigned char>& interfaceNames,
+	vector<unsigned long>& interfaceVersions,
+	vector<unsigned long>& interfaceFlags)
+{
+	CK_RV rv;
+
+	interfaceNames.clear();
+	interfaceVersions.clear();
+	interfaceFlags.clear();
+	if (!m_pC_GetInterfaceList)
+		return CKR_FUNCTION_NOT_SUPPORTED;
+
+	CK_ULONG ulCount = 0;
+	rv = m_pC_GetInterfaceList(NULL, &ulCount);
+	if (CKR_OK == rv && ulCount)
+	{
+		CK_INTERFACE *pList;
+		pList = (CK_INTERFACE *)calloc(ulCount, sizeof(CK_INTERFACE));
+		if (!pList)
+			return CKR_HOST_MEMORY;
+
+		rv = m_pC_GetInterfaceList(pList, &ulCount);
+		if (CKR_OK == rv)
+			for (CK_ULONG i=0; i<ulCount; i++)
+			{
+				const char *name = (const char *)pList[i].pInterfaceName;
+				if (name)
+					for (; *name; name++)
+						interfaceNames.push_back((unsigned char)*name);
+				interfaceNames.push_back(0);
+
+				unsigned long version = 0;
+				if (pList[i].pFunctionList)
+				{
+					CK_VERSION *v = (CK_VERSION *)pList[i].pFunctionList;
+					version = (v->major << 8) | v->minor;
+				}
+				interfaceVersions.push_back(version);
+				interfaceFlags.push_back(pList[i].flags);
+			}
+
+		free(pList);
+	}
+
+	return rv;
 }
 
 CK_RV CPKCS11Lib::C_Initialize()
