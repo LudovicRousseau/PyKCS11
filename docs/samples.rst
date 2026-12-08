@@ -40,3 +40,18 @@ Dump all the token objects
 """"""""""""""""""""""""""
 
 .. literalinclude:: ../samples/dumpit.py
+
+PKCS#11 3.x interface and post-quantum mechanisms
+"""""""""""""""""""""""""""""""""""""""""""""""""
+
+.. literalinclude:: ../samples/getinterface.py
+
+ML-DSA sign & verify with a context string
+""""""""""""""""""""""""""""""""""""""""""
+
+.. literalinclude:: ../samples/mldsa_signature.py
+
+ML-KEM encapsulate & decapsulate
+""""""""""""""""""""""""""""""""
+
+.. literalinclude:: ../samples/mlkem.py
