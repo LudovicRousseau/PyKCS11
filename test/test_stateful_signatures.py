@@ -257,10 +257,49 @@ class TestHSSFake(FakeStatefulBase):
             ],
         )
         self.assertEqual(levels, 2)
+        # binary data, as isBin() says, in the native CK_ULONG layout
+        self.assertEqual(bytes(lms), ulong_array(self.LMS))
+        self.assertEqual(bytes(lmots), ulong_array(self.LMOTS))
         self.assertEqual(from_ulong_array(lms), self.LMS)
         self.assertEqual(from_ulong_array(lmots), self.LMOTS)
         self.assertIsInstance(remaining, int)
         self.assertEqual(remaining, FAKE_STATEFUL_SIGNATURES)
+
+    def test_read_types_match_type_tables(self):
+        # isNum() means int, isBool() means bool, isBin() means bytes
+        pub, priv = self.keypair()
+        for key, attrs in (
+            (
+                pub,
+                [
+                    PyKCS11.CKA_KEY_TYPE,
+                    PyKCS11.CKA_HSS_LEVELS,
+                    PyKCS11.CKA_HSS_LMS_TYPE,
+                    PyKCS11.CKA_HSS_LMOTS_TYPE,
+                    PyKCS11.CKA_VALUE,
+                ],
+            ),
+            (
+                priv,
+                [
+                    PyKCS11.CKA_HSS_LEVELS,
+                    PyKCS11.CKA_HSS_LMS_TYPES,
+                    PyKCS11.CKA_HSS_LMOTS_TYPES,
+                    PyKCS11.CKA_HSS_KEYS_REMAINING,
+                    PyKCS11.CKA_SENSITIVE,
+                ],
+            ),
+        ):
+            for attr, value in zip(attrs, self.session.getAttributeValue(key, attrs)):
+                with self.subTest(attr=PyKCS11.CKA[attr]):
+                    if self.session.isBool(attr):
+                        self.assertIsInstance(value, bool)
+                    elif self.session.isNum(attr):
+                        self.assertIsInstance(value, int)
+                    else:
+                        self.assertTrue(self.session.isBin(attr))
+                        self.assertIsInstance(value, tuple)
+                        self.assertTrue(all(0 <= b <= 255 for b in value))
 
     def test_private_value_sensitive(self):
         _, priv = self.keypair()

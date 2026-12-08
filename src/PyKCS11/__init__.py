@@ -1354,10 +1354,10 @@ MechanismHSSGENERATEKEYPAIR = Mechanism(CKM_HSS_KEY_PAIR_GEN, None)
 MechanismHSS = Mechanism(CKM_HSS, None)
 
 # XMSS and XMSS^MT stateful hash-based signatures, RFC 8391 / NIST SP
-# 800-208. Same rules for the private key as HSS. CKA_PARAMETER_SET holds
-# the RFC 8391 parameter set code as an int, for example 1 for
-# XMSS-SHA2_10_256 or XMSSMT-SHA2_20/2_256. PKCS#11 3.2 defines no CKP_
-# names for these codes.
+# 800-208. Same rules for the private key as HSS. CKA_PARAMETER_SET, in the
+# public key template for key pair generation, holds the RFC 8391
+# parameter set code as an int, for example 1 for XMSS-SHA2_10_256 or
+# XMSSMT-SHA2_20/2_256. PKCS#11 3.2 defines no CKP_ names for these codes.
 MechanismXMSSGENERATEKEYPAIR = Mechanism(CKM_XMSS_KEY_PAIR_GEN, None)
 MechanismXMSSMTGENERATEKEYPAIR = Mechanism(CKM_XMSSMT_KEY_PAIR_GEN, None)
 MechanismXMSS = Mechanism(CKM_XMSS, None)
@@ -2402,17 +2402,25 @@ class Session:
         :note: with :data:`MechanismHSSGENERATEKEYPAIR`,
           :data:`MechanismXMSSGENERATEKEYPAIR` and
           :data:`MechanismXMSSMTGENERATEKEYPAIR` the private key is
-          stateful: every signature uses one of its one-time keys and
-          :func:`sign` fails with ``CKR_KEY_EXHAUSTED`` when none are left
-          (for HSS, ``CKA_HSS_KEYS_REMAINING`` gives the number left).
-          Never copy the key, back it up and restore it, or use it from
-          two tokens: this reuses one-time keys and breaks the security of
-          the scheme. Generate it with ``CKA_SENSITIVE`` true and
-          ``CKA_EXTRACTABLE`` and ``CKA_COPYABLE`` false.
-          ``CKA_HSS_LMS_TYPES`` and ``CKA_HSS_LMOTS_TYPES`` are
-          ``CK_ULONG`` arrays given as binary data, for example
-          ``bytes((ctypes.c_ulong * 2)(5, 5))``; the XMSS and XMSS^MT
-          ``CKA_PARAMETER_SET`` is an int.
+          stateful: every signature uses one of its one-time keys. Never
+          copy the key, back it up and restore it, or use it from two
+          tokens: this reuses one-time keys and breaks the security of
+          the scheme. The private key must have ``CKA_SENSITIVE`` true and
+          ``CKA_EXTRACTABLE`` false (and, for HSS, ``CKA_COPYABLE``
+          false).
+
+          HSS: the scheme is given in the private key template with
+          ``CKA_HSS_LEVELS`` and the ``CKA_HSS_LMS_TYPES`` and
+          ``CKA_HSS_LMOTS_TYPES`` ``CK_ULONG`` arrays (one RFC 8554 type
+          code per level). Like ``CKA_ALLOWED_MECHANISMS`` the arrays are
+          binary data in the native ``CK_ULONG`` layout, for example
+          ``bytes((ctypes.c_ulong * 2)(5, 5))``, and read back as bytes.
+          ``CKA_HSS_KEYS_REMAINING`` gives the number of signatures left
+          and :func:`sign` fails with ``CKR_KEY_EXHAUSTED`` when none are
+          left.
+
+          XMSS and XMSS^MT: the RFC 8391 parameter set is given as an int
+          in ``CKA_PARAMETER_SET`` of the public key template.
         """
         tPub = self._template2ckattrlist(templatePub)
         tPriv = self._template2ckattrlist(templatePriv)
