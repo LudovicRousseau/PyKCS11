@@ -1,0 +1,3331 @@
+{
+ "classes": {
+  "AES_CTR_Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "counterBits",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "counterBlock",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "AES_GCM_Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "iv",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "aad",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "tagBits",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CK_INFO": {
+   "bases": [
+    "CkClass"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CK_MECHANISM_INFO": {
+   "bases": [
+    "CkClass"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CK_OBJECT_HANDLE": {
+   "bases": [
+    "CK_OBJECT_HANDLE"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "session",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_dict": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CK_SESSION_INFO": {
+   "bases": [
+    "CkClass"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "state2text": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CK_SLOT_INFO": {
+   "bases": [
+    "CkClass"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CK_TOKEN_INFO": {
+   "bases": [
+    "CkClass"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CONCATENATE_BASE_AND_DATA_Mechanism": {
+   "bases": [
+    "KEY_DERIVATION_STRING_DATA_MechanismBase"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CONCATENATE_BASE_AND_KEY_Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "encKey",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CONCATENATE_DATA_AND_BASE_Mechanism": {
+   "bases": [
+    "KEY_DERIVATION_STRING_DATA_MechanismBase"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "CkClass": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "flags2text": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "state2text": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_dict": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "DigestSession": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "lib",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "session",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "digestKey": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "handle",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "final": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "update": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "ECDH1_DERIVE_Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "publicData",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "kdf",
+      "POSITIONAL_OR_KEYWORD",
+      "1"
+     ],
+     [
+      "sharedData",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "EDDSA_Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "phFlag",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "contextData",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "EXTRACT_KEY_FROM_KEY_Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "extractParams",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "KEY_DERIVATION_STRING_DATA_MechanismBase": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mechType",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mechanism",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "param",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "PyKCS11Error": {
+   "bases": [
+    "Exception"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      "''"
+     ]
+    ]
+   }
+  },
+  "PyKCS11Lib": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "closeAllSessions": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "slot",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "getInfo": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "getMechanismInfo": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "slot",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "ckm_type",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "getMechanismList": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "slot",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "getSlotInfo": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "slot",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "getSlotList": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "tokenPresent",
+      "POSITIONAL_OR_KEYWORD",
+      "False"
+     ]
+    ],
+    "getTokenInfo": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "slot",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "initToken": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "slot",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "pin",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "label",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "load": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "pkcs11dll_filename",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ]
+    ],
+    "openSession": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "slot",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "flags",
+      "POSITIONAL_OR_KEYWORD",
+      "0"
+     ]
+    ],
+    "unload": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "waitForSlotEvent": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "flags",
+      "POSITIONAL_OR_KEYWORD",
+      "0"
+     ]
+    ]
+   }
+  },
+  "RSAOAEPMechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "hashAlg",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mgf",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "label",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "RSA_PSS_Mechanism": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "hashAlg",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mgf",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "sLen",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "to_native": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "Session": {
+   "bases": [
+    "object"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "pykcs11",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "session",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "closeSession": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "createObject": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "template",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "decrypt": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismRSAPKCS1"
+     ]
+    ],
+    "decryptFinal": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "decryptInit": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mech",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "decryptUpdate": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "deriveKey": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "baseKey",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "template",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "destroyObject": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "obj",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "digest": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismSHA1"
+     ]
+    ],
+    "digestSession": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismSHA1"
+     ]
+    ],
+    "encrypt": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismRSAPKCS1"
+     ]
+    ],
+    "encryptFinal": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "encryptInit": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mech",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "encryptUpdate": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "findObjects": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "template",
+      "POSITIONAL_OR_KEYWORD",
+      "<tuple>"
+     ]
+    ],
+    "generateKey": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "template",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismAESGENERATEKEY"
+     ]
+    ],
+    "generateKeyPair": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "templatePub",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "templatePriv",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismRSAGENERATEKEYPAIR"
+     ]
+    ],
+    "generateRandom": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "size",
+      "POSITIONAL_OR_KEYWORD",
+      "16"
+     ]
+    ],
+    "getAttributeValue": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "obj_id",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "attr",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "allAsBinary",
+      "POSITIONAL_OR_KEYWORD",
+      "False"
+     ]
+    ],
+    "getAttributeValue_fragmented": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "obj_id",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "attr",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "allAsBinary",
+      "POSITIONAL_OR_KEYWORD",
+      "False"
+     ]
+    ],
+    "getSessionInfo": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "initPin": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "pin",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "isAttributeList": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "p11_type",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "isBin": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "p11_type",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "isBool": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "p11_type",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "isNum": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "p11_type",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "isString": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "p11_type",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "lib": "property",
+    "login": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "pin",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "user_type",
+      "POSITIONAL_OR_KEYWORD",
+      "1"
+     ]
+    ],
+    "logout": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "seedRandom": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "seed",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "setAttributeValue": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "obj_id",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "template",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "setPin": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "old_pin",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "new_pin",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ],
+    "sign": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismRSAPKCS1"
+     ]
+    ],
+    "unwrapKey": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "unwrappingKey",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "wrappedKey",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "template",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismRSAPKCS1"
+     ]
+    ],
+    "verify": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "signature",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismRSAPKCS1"
+     ]
+    ],
+    "wrapKey": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "wrappingKey",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "mecha",
+      "POSITIONAL_OR_KEYWORD",
+      "PyKCS11.MechanismRSAPKCS1"
+     ]
+    ]
+   }
+  },
+  "XOR_BASE_AND_DATA_Mechanism": {
+   "bases": [
+    "KEY_DERIVATION_STRING_DATA_MechanismBase"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ]
+    ]
+   }
+  },
+  "ckbytelist": {
+   "bases": [
+    "ckbytelist"
+   ],
+   "members": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      "<required>"
+     ],
+     [
+      "data",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ]
+    ]
+   }
+  }
+ },
+ "constants": {
+  "CKA_AC_ISSUER": 131,
+  "CKA_ALLOWED_MECHANISMS": 1073743360,
+  "CKA_ALWAYS_AUTHENTICATE": 514,
+  "CKA_ALWAYS_SENSITIVE": 357,
+  "CKA_APPLICATION": 16,
+  "CKA_ATTR_TYPES": 133,
+  "CKA_AUTH_PIN_FLAGS": 513,
+  "CKA_BASE": 306,
+  "CKA_BITS_PER_PIXEL": 1030,
+  "CKA_CERTIFICATE_CATEGORY": 135,
+  "CKA_CERTIFICATE_TYPE": 128,
+  "CKA_CHAR_COLUMNS": 1028,
+  "CKA_CHAR_ROWS": 1027,
+  "CKA_CHAR_SETS": 1152,
+  "CKA_CHECK_VALUE": 144,
+  "CKA_CLASS": 0,
+  "CKA_COEFFICIENT": 296,
+  "CKA_COLOR": 1029,
+  "CKA_COPYABLE": 369,
+  "CKA_DECAPSULATE": 1588,
+  "CKA_DECAPSULATE_TEMPLATE": 1579,
+  "CKA_DECRYPT": 261,
+  "CKA_DEFAULT_CMS_ATTRIBUTES": 1282,
+  "CKA_DERIVE": 268,
+  "CKA_DERIVE_TEMPLATE": 1073742355,
+  "CKA_DESTROYABLE": 370,
+  "CKA_ECDSA_PARAMS": 384,
+  "CKA_EC_PARAMS": 384,
+  "CKA_EC_POINT": 385,
+  "CKA_ENCAPSULATE": 1587,
+  "CKA_ENCAPSULATE_TEMPLATE": 1578,
+  "CKA_ENCODING_METHODS": 1153,
+  "CKA_ENCRYPT": 260,
+  "CKA_END_DATE": 273,
+  "CKA_EXPONENT_1": 294,
+  "CKA_EXPONENT_2": 295,
+  "CKA_EXTRACTABLE": 354,
+  "CKA_GOST28147_PARAMS": 594,
+  "CKA_GOSTR3410_PARAMS": 592,
+  "CKA_GOSTR3411_PARAMS": 593,
+  "CKA_HASH_OF_CERTIFICATE": 1589,
+  "CKA_HASH_OF_ISSUER_PUBLIC_KEY": 139,
+  "CKA_HASH_OF_SUBJECT_PUBLIC_KEY": 138,
+  "CKA_HAS_RESET": 770,
+  "CKA_HSS_KEYS_REMAINING": 1564,
+  "CKA_HSS_LEVELS": 1559,
+  "CKA_HSS_LMOTS_TYPE": 1561,
+  "CKA_HSS_LMOTS_TYPES": 1563,
+  "CKA_HSS_LMS_TYPE": 1560,
+  "CKA_HSS_LMS_TYPES": 1562,
+  "CKA_HW_FEATURE_TYPE": 768,
+  "CKA_ID": 258,
+  "CKA_ISSUER": 129,
+  "CKA_JAVA_MIDP_SECURITY_DOMAIN": 136,
+  "CKA_KEY_GEN_MECHANISM": 358,
+  "CKA_KEY_TYPE": 256,
+  "CKA_LABEL": 3,
+  "CKA_LOCAL": 355,
+  "CKA_MECHANISM_TYPE": 1280,
+  "CKA_MIME_TYPES": 1154,
+  "CKA_MODIFIABLE": 368,
+  "CKA_MODULUS": 288,
+  "CKA_MODULUS_BITS": 289,
+  "CKA_NAME_HASH_ALGORITHM": 140,
+  "CKA_NEVER_EXTRACTABLE": 356,
+  "CKA_OBJECT_ID": 18,
+  "CKA_OBJECT_VALIDATION_FLAGS": 1566,
+  "CKA_OTP_CHALLENGE_REQUIREMENT": 548,
+  "CKA_OTP_COUNTER": 558,
+  "CKA_OTP_COUNTER_REQUIREMENT": 550,
+  "CKA_OTP_FORMAT": 544,
+  "CKA_OTP_LENGTH": 545,
+  "CKA_OTP_PIN_REQUIREMENT": 551,
+  "CKA_OTP_SERVICE_IDENTIFIER": 555,
+  "CKA_OTP_SERVICE_LOGO": 556,
+  "CKA_OTP_SERVICE_LOGO_TYPE": 557,
+  "CKA_OTP_TIME": 559,
+  "CKA_OTP_TIME_INTERVAL": 546,
+  "CKA_OTP_TIME_REQUIREMENT": 549,
+  "CKA_OTP_USER_FRIENDLY_MODE": 547,
+  "CKA_OTP_USER_IDENTIFIER": 554,
+  "CKA_OWNER": 132,
+  "CKA_PARAMETER_SET": 1565,
+  "CKA_PIXEL_X": 1024,
+  "CKA_PIXEL_Y": 1025,
+  "CKA_PRIME": 304,
+  "CKA_PRIME_1": 292,
+  "CKA_PRIME_2": 293,
+  "CKA_PRIME_BITS": 307,
+  "CKA_PRIVATE": 2,
+  "CKA_PRIVATE_EXPONENT": 291,
+  "CKA_PROFILE_ID": 1537,
+  "CKA_PUBLIC_CRC64_VALUE": 1590,
+  "CKA_PUBLIC_EXPONENT": 290,
+  "CKA_PUBLIC_KEY_INFO": 297,
+  "CKA_REQUIRED_CMS_ATTRIBUTES": 1281,
+  "CKA_RESET_ON_INIT": 769,
+  "CKA_RESOLUTION": 1026,
+  "CKA_SECONDARY_AUTH": 512,
+  "CKA_SEED": 1591,
+  "CKA_SENSITIVE": 259,
+  "CKA_SERIAL_NUMBER": 130,
+  "CKA_SIGN": 264,
+  "CKA_SIGN_RECOVER": 265,
+  "CKA_START_DATE": 272,
+  "CKA_SUBJECT": 257,
+  "CKA_SUBPRIME": 305,
+  "CKA_SUBPRIME_BITS": 308,
+  "CKA_SUB_PRIME_BITS": 308,
+  "CKA_SUPPORTED_CMS_ATTRIBUTES": 1283,
+  "CKA_TOKEN": 1,
+  "CKA_TRUSTED": 134,
+  "CKA_TRUST_CLIENT_AUTH": 1581,
+  "CKA_TRUST_CODE_SIGNING": 1582,
+  "CKA_TRUST_EMAIL_PROTECTION": 1583,
+  "CKA_TRUST_IPSEC_IKE": 1584,
+  "CKA_TRUST_OCSP_SIGNING": 1586,
+  "CKA_TRUST_SERVER_AUTH": 1580,
+  "CKA_TRUST_TIME_STAMPING": 1585,
+  "CKA_UNIQUE_ID": 4,
+  "CKA_UNWRAP": 263,
+  "CKA_UNWRAP_TEMPLATE": 1073742354,
+  "CKA_URL": 137,
+  "CKA_VALIDATION_AUTHORITY_TYPE": 1572,
+  "CKA_VALIDATION_CERTIFICATE_IDENTIFIER": 1574,
+  "CKA_VALIDATION_CERTIFICATE_URI": 1575,
+  "CKA_VALIDATION_COUNTRY": 1573,
+  "CKA_VALIDATION_FLAG": 1571,
+  "CKA_VALIDATION_LEVEL": 1569,
+  "CKA_VALIDATION_MODULE_ID": 1570,
+  "CKA_VALIDATION_PROFILE": 1577,
+  "CKA_VALIDATION_TYPE": 1567,
+  "CKA_VALIDATION_VENDOR_URI": 1576,
+  "CKA_VALIDATION_VERSION": 1568,
+  "CKA_VALUE": 17,
+  "CKA_VALUE_BITS": 352,
+  "CKA_VALUE_LEN": 353,
+  "CKA_VENDOR_DEFINED": 2147483648,
+  "CKA_VERIFY": 266,
+  "CKA_VERIFY_RECOVER": 267,
+  "CKA_WRAP": 262,
+  "CKA_WRAP_TEMPLATE": 1073742353,
+  "CKA_WRAP_WITH_TRUSTED": 528,
+  "CKA_X2RATCHET_BAG": 1538,
+  "CKA_X2RATCHET_BAGSIZE": 1539,
+  "CKA_X2RATCHET_BOBS1STMSG": 1540,
+  "CKA_X2RATCHET_CKR": 1541,
+  "CKA_X2RATCHET_CKS": 1542,
+  "CKA_X2RATCHET_DHP": 1543,
+  "CKA_X2RATCHET_DHR": 1544,
+  "CKA_X2RATCHET_DHS": 1545,
+  "CKA_X2RATCHET_HKR": 1546,
+  "CKA_X2RATCHET_HKS": 1547,
+  "CKA_X2RATCHET_ISALICE": 1548,
+  "CKA_X2RATCHET_NHKR": 1549,
+  "CKA_X2RATCHET_NHKS": 1550,
+  "CKA_X2RATCHET_NR": 1551,
+  "CKA_X2RATCHET_NS": 1552,
+  "CKA_X2RATCHET_PNS": 1553,
+  "CKA_X2RATCHET_RK": 1554,
+  "CKC_VENDOR_DEFINED": 2147483648,
+  "CKC_WTLS": 2,
+  "CKC_X_509": 0,
+  "CKC_X_509_ATTR_CERT": 1,
+  "CKD_BLAKE2B_160_KDF": 23,
+  "CKD_BLAKE2B_256_KDF": 24,
+  "CKD_BLAKE2B_384_KDF": 25,
+  "CKD_BLAKE2B_512_KDF": 26,
+  "CKD_CPDIVERSIFY_KDF": 9,
+  "CKD_NULL": 1,
+  "CKD_SHA1_KDF": 2,
+  "CKD_SHA1_KDF_ASN1": 3,
+  "CKD_SHA1_KDF_CONCATENATE": 4,
+  "CKD_SHA1_KDF_SP800": 14,
+  "CKD_SHA224_KDF": 5,
+  "CKD_SHA224_KDF_SP800": 15,
+  "CKD_SHA256_KDF": 6,
+  "CKD_SHA256_KDF_SP800": 16,
+  "CKD_SHA384_KDF": 7,
+  "CKD_SHA384_KDF_SP800": 17,
+  "CKD_SHA3_224_KDF": 10,
+  "CKD_SHA3_224_KDF_SP800": 19,
+  "CKD_SHA3_256_KDF": 11,
+  "CKD_SHA3_256_KDF_SP800": 20,
+  "CKD_SHA3_384_KDF": 12,
+  "CKD_SHA3_384_KDF_SP800": 21,
+  "CKD_SHA3_512_KDF": 13,
+  "CKD_SHA3_512_KDF_SP800": 22,
+  "CKD_SHA512_KDF": 8,
+  "CKD_SHA512_KDF_SP800": 18,
+  "CKF_ARRAY_ATTRIBUTE": 1073741824,
+  "CKF_ASYNC_SESSION": 8,
+  "CKF_ASYNC_SESSION_SUPPORTED": 67108864,
+  "CKF_CLOCK_ON_TOKEN": 64,
+  "CKF_DECAPSULATE": 536870912,
+  "CKF_DECRYPT": 512,
+  "CKF_DERIVE": 524288,
+  "CKF_DIGEST": 1024,
+  "CKF_DONT_BLOCK": 1,
+  "CKF_DUAL_CRYPTO_OPERATIONS": 512,
+  "CKF_EC_COMPRESS": 33554432,
+  "CKF_EC_CURVENAME": 67108864,
+  "CKF_EC_ECPARAMETERS": 4194304,
+  "CKF_EC_F_2M": 2097152,
+  "CKF_EC_F_P": 1048576,
+  "CKF_EC_NAMEDCURVE": 8388608,
+  "CKF_EC_OID": 8388608,
+  "CKF_EC_UNCOMPRESS": 16777216,
+  "CKF_ENCAPSULATE": 268435456,
+  "CKF_ENCRYPT": 256,
+  "CKF_END_OF_MESSAGE": 1,
+  "CKF_ERROR_STATE": 16777216,
+  "CKF_EXCLUDE_CHALLENGE": 8,
+  "CKF_EXCLUDE_COUNTER": 4,
+  "CKF_EXCLUDE_PIN": 16,
+  "CKF_EXCLUDE_TIME": 2,
+  "CKF_EXTENSION": 2147483648,
+  "CKF_FIND_OBJECTS": 64,
+  "CKF_GENERATE": 32768,
+  "CKF_GENERATE_KEY_PAIR": 65536,
+  "CKF_HKDF_SALT_DATA": 2,
+  "CKF_HKDF_SALT_KEY": 4,
+  "CKF_HKDF_SALT_NULL": 1,
+  "CKF_HW": 1,
+  "CKF_HW_SLOT": 4,
+  "CKF_INTERFACE_FORK_SAFE": 1,
+  "CKF_LIBRARY_CANT_CREATE_OS_THREADS": 1,
+  "CKF_LOGIN_REQUIRED": 4,
+  "CKF_MESSAGE_DECRYPT": 4,
+  "CKF_MESSAGE_ENCRYPT": 2,
+  "CKF_MESSAGE_SIGN": 8,
+  "CKF_MESSAGE_VERIFY": 16,
+  "CKF_MULTI_MESSAGE": 32,
+  "CKF_MULTI_MESSGE": 32,
+  "CKF_NEXT_OTP": 1,
+  "CKF_OS_LOCKING_OK": 2,
+  "CKF_PROTECTED_AUTHENTICATION_PATH": 256,
+  "CKF_REMOVABLE_DEVICE": 2,
+  "CKF_RESTORE_KEY_NOT_NEEDED": 32,
+  "CKF_RNG": 1,
+  "CKF_RW_SESSION": 2,
+  "CKF_SECONDARY_AUTHENTICATION": 2048,
+  "CKF_SEED_RANDOM_REQUIRED": 33554432,
+  "CKF_SERIAL_SESSION": 4,
+  "CKF_SIGN": 2048,
+  "CKF_SIGN_RECOVER": 4096,
+  "CKF_SO_PIN_COUNT_LOW": 1048576,
+  "CKF_SO_PIN_FINAL_TRY": 2097152,
+  "CKF_SO_PIN_LOCKED": 4194304,
+  "CKF_SO_PIN_TO_BE_CHANGED": 8388608,
+  "CKF_TOKEN_INITIALIZED": 1024,
+  "CKF_TOKEN_PRESENT": 1,
+  "CKF_UNWRAP": 262144,
+  "CKF_USER_FRIENDLY_OTP": 32,
+  "CKF_USER_PIN_COUNT_LOW": 65536,
+  "CKF_USER_PIN_FINAL_TRY": 131072,
+  "CKF_USER_PIN_INITIALIZED": 8,
+  "CKF_USER_PIN_LOCKED": 262144,
+  "CKF_USER_PIN_TO_BE_CHANGED": 524288,
+  "CKF_VERIFY": 8192,
+  "CKF_VERIFY_RECOVER": 16384,
+  "CKF_WRAP": 131072,
+  "CKF_WRITE_PROTECTED": 2,
+  "CKG_GENERATE": 1,
+  "CKG_GENERATE_COUNTER": 2,
+  "CKG_GENERATE_COUNTER_XOR": 4,
+  "CKG_GENERATE_RANDOM": 3,
+  "CKG_MGF1_SHA1": 1,
+  "CKG_MGF1_SHA224": 5,
+  "CKG_MGF1_SHA256": 2,
+  "CKG_MGF1_SHA384": 3,
+  "CKG_MGF1_SHA3_224": 6,
+  "CKG_MGF1_SHA3_256": 7,
+  "CKG_MGF1_SHA3_384": 8,
+  "CKG_MGF1_SHA3_512": 9,
+  "CKG_MGF1_SHA512": 4,
+  "CKG_NO_GENERATE": 0,
+  "CKH_CLOCK": 2,
+  "CKH_DETERMINISTIC_REQUIRED": 2,
+  "CKH_HEDGE_PREFERRED": 0,
+  "CKH_HEDGE_REQUIRED": 1,
+  "CKH_MONOTONIC_COUNTER": 1,
+  "CKH_USER_INTERFACE": 3,
+  "CKH_VENDOR_DEFINED": 2147483648,
+  "CKK_ACTI": 36,
+  "CKK_AES": 31,
+  "CKK_AES_XTS": 53,
+  "CKK_ARIA": 38,
+  "CKK_BATON": 28,
+  "CKK_BLAKE2B_160_HMAC": 58,
+  "CKK_BLAKE2B_256_HMAC": 59,
+  "CKK_BLAKE2B_384_HMAC": 60,
+  "CKK_BLAKE2B_512_HMAC": 61,
+  "CKK_BLOWFISH": 32,
+  "CKK_CAMELLIA": 37,
+  "CKK_CAST": 22,
+  "CKK_CAST128": 24,
+  "CKK_CAST3": 23,
+  "CKK_CAST5": 24,
+  "CKK_CDMF": 30,
+  "CKK_CHACHA20": 51,
+  "CKK_DES": 19,
+  "CKK_DES2": 20,
+  "CKK_DES3": 21,
+  "CKK_DH": 2,
+  "CKK_DSA": 1,
+  "CKK_EC": 3,
+  "CKK_ECDSA": 3,
+  "CKK_EC_EDWARDS": 64,
+  "CKK_EC_MONTGOMERY": 65,
+  "CKK_GENERIC_SECRET": 16,
+  "CKK_GOST28147": 50,
+  "CKK_GOSTR3410": 48,
+  "CKK_GOSTR3411": 49,
+  "CKK_HKDF": 66,
+  "CKK_HOTP": 35,
+  "CKK_HSS": 70,
+  "CKK_IDEA": 26,
+  "CKK_JUNIPER": 29,
+  "CKK_KEA": 5,
+  "CKK_MD5_HMAC": 39,
+  "CKK_ML_DSA": 74,
+  "CKK_ML_KEM": 73,
+  "CKK_POLY1305": 52,
+  "CKK_RC2": 17,
+  "CKK_RC4": 18,
+  "CKK_RC5": 25,
+  "CKK_RIPEMD128_HMAC": 41,
+  "CKK_RIPEMD160_HMAC": 42,
+  "CKK_RSA": 0,
+  "CKK_SALSA20": 62,
+  "CKK_SECURID": 34,
+  "CKK_SEED": 47,
+  "CKK_SHA224_HMAC": 46,
+  "CKK_SHA256_HMAC": 43,
+  "CKK_SHA384_HMAC": 44,
+  "CKK_SHA3_224_HMAC": 54,
+  "CKK_SHA3_256_HMAC": 55,
+  "CKK_SHA3_384_HMAC": 56,
+  "CKK_SHA3_512_HMAC": 57,
+  "CKK_SHA512_224_HMAC": 67,
+  "CKK_SHA512_256_HMAC": 68,
+  "CKK_SHA512_HMAC": 45,
+  "CKK_SHA512_T_HMAC": 69,
+  "CKK_SHA_1_HMAC": 40,
+  "CKK_SKIPJACK": 27,
+  "CKK_SLH_DSA": 75,
+  "CKK_TWOFISH": 33,
+  "CKK_VENDOR_DEFINED": 2147483648,
+  "CKK_X2RATCHET": 63,
+  "CKK_X9_42_DH": 4,
+  "CKK_XMSS": 71,
+  "CKK_XMSSMT": 72,
+  "CKM_ACTI": 672,
+  "CKM_ACTI_KEY_GEN": 673,
+  "CKM_AES_CBC": 4226,
+  "CKM_AES_CBC_ENCRYPT_DATA": 4357,
+  "CKM_AES_CBC_PAD": 4229,
+  "CKM_AES_CCM": 4232,
+  "CKM_AES_CFB1": 8456,
+  "CKM_AES_CFB128": 8455,
+  "CKM_AES_CFB64": 8453,
+  "CKM_AES_CFB8": 8454,
+  "CKM_AES_CMAC": 4234,
+  "CKM_AES_CMAC_GENERAL": 4235,
+  "CKM_AES_CTR": 4230,
+  "CKM_AES_CTS": 4233,
+  "CKM_AES_ECB": 4225,
+  "CKM_AES_ECB_ENCRYPT_DATA": 4356,
+  "CKM_AES_GCM": 4231,
+  "CKM_AES_GMAC": 4238,
+  "CKM_AES_KEY_GEN": 4224,
+  "CKM_AES_KEY_WRAP": 8457,
+  "CKM_AES_KEY_WRAP_KWP": 8459,
+  "CKM_AES_KEY_WRAP_PAD": 8458,
+  "CKM_AES_KEY_WRAP_PKCS7": 8460,
+  "CKM_AES_MAC": 4227,
+  "CKM_AES_MAC_GENERAL": 4228,
+  "CKM_AES_OFB": 8452,
+  "CKM_AES_XCBC_MAC": 4236,
+  "CKM_AES_XCBC_MAC_96": 4237,
+  "CKM_AES_XTS": 4209,
+  "CKM_AES_XTS_KEY_GEN": 4210,
+  "CKM_ARIA_CBC": 1378,
+  "CKM_ARIA_CBC_ENCRYPT_DATA": 1383,
+  "CKM_ARIA_CBC_PAD": 1381,
+  "CKM_ARIA_ECB": 1377,
+  "CKM_ARIA_ECB_ENCRYPT_DATA": 1382,
+  "CKM_ARIA_KEY_GEN": 1376,
+  "CKM_ARIA_MAC": 1379,
+  "CKM_ARIA_MAC_GENERAL": 1380,
+  "CKM_BATON_CBC128": 4147,
+  "CKM_BATON_COUNTER": 4148,
+  "CKM_BATON_ECB128": 4145,
+  "CKM_BATON_ECB96": 4146,
+  "CKM_BATON_KEY_GEN": 4144,
+  "CKM_BATON_SHUFFLE": 4149,
+  "CKM_BATON_WRAP": 4150,
+  "CKM_BLAKE2B_160": 16396,
+  "CKM_BLAKE2B_160_HMAC": 16397,
+  "CKM_BLAKE2B_160_HMAC_GENERAL": 16398,
+  "CKM_BLAKE2B_160_KEY_DERIVE": 16399,
+  "CKM_BLAKE2B_160_KEY_GEN": 16400,
+  "CKM_BLAKE2B_256": 16401,
+  "CKM_BLAKE2B_256_HMAC": 16402,
+  "CKM_BLAKE2B_256_HMAC_GENERAL": 16403,
+  "CKM_BLAKE2B_256_KEY_DERIVE": 16404,
+  "CKM_BLAKE2B_256_KEY_GEN": 16405,
+  "CKM_BLAKE2B_384": 16406,
+  "CKM_BLAKE2B_384_HMAC": 16407,
+  "CKM_BLAKE2B_384_HMAC_GENERAL": 16408,
+  "CKM_BLAKE2B_384_KEY_DERIVE": 16409,
+  "CKM_BLAKE2B_384_KEY_GEN": 16410,
+  "CKM_BLAKE2B_512": 16411,
+  "CKM_BLAKE2B_512_HMAC": 16412,
+  "CKM_BLAKE2B_512_HMAC_GENERAL": 16413,
+  "CKM_BLAKE2B_512_KEY_DERIVE": 16414,
+  "CKM_BLAKE2B_512_KEY_GEN": 16415,
+  "CKM_BLOWFISH_CBC": 4241,
+  "CKM_BLOWFISH_CBC_PAD": 4244,
+  "CKM_BLOWFISH_KEY_GEN": 4240,
+  "CKM_CAMELLIA_CBC": 1362,
+  "CKM_CAMELLIA_CBC_ENCRYPT_DATA": 1367,
+  "CKM_CAMELLIA_CBC_PAD": 1365,
+  "CKM_CAMELLIA_CTR": 1368,
+  "CKM_CAMELLIA_ECB": 1361,
+  "CKM_CAMELLIA_ECB_ENCRYPT_DATA": 1366,
+  "CKM_CAMELLIA_KEY_GEN": 1360,
+  "CKM_CAMELLIA_MAC": 1363,
+  "CKM_CAMELLIA_MAC_GENERAL": 1364,
+  "CKM_CAST128_CBC": 802,
+  "CKM_CAST128_CBC_PAD": 805,
+  "CKM_CAST128_ECB": 801,
+  "CKM_CAST128_KEY_GEN": 800,
+  "CKM_CAST128_MAC": 803,
+  "CKM_CAST128_MAC_GENERAL": 804,
+  "CKM_CAST3_CBC": 786,
+  "CKM_CAST3_CBC_PAD": 789,
+  "CKM_CAST3_ECB": 785,
+  "CKM_CAST3_KEY_GEN": 784,
+  "CKM_CAST3_MAC": 787,
+  "CKM_CAST3_MAC_GENERAL": 788,
+  "CKM_CAST5_CBC": 802,
+  "CKM_CAST5_CBC_PAD": 805,
+  "CKM_CAST5_ECB": 801,
+  "CKM_CAST5_KEY_GEN": 800,
+  "CKM_CAST5_MAC": 803,
+  "CKM_CAST5_MAC_GENERAL": 804,
+  "CKM_CAST_CBC": 770,
+  "CKM_CAST_CBC_PAD": 773,
+  "CKM_CAST_ECB": 769,
+  "CKM_CAST_KEY_GEN": 768,
+  "CKM_CAST_MAC": 771,
+  "CKM_CAST_MAC_GENERAL": 772,
+  "CKM_CDMF_CBC": 322,
+  "CKM_CDMF_CBC_PAD": 325,
+  "CKM_CDMF_ECB": 321,
+  "CKM_CDMF_KEY_GEN": 320,
+  "CKM_CDMF_MAC": 323,
+  "CKM_CDMF_MAC_GENERAL": 324,
+  "CKM_CHACHA20": 4646,
+  "CKM_CHACHA20_KEY_GEN": 4645,
+  "CKM_CHACHA20_POLY1305": 16417,
+  "CKM_CMS_SIG": 1280,
+  "CKM_CONCATENATE_BASE_AND_DATA": 866,
+  "CKM_CONCATENATE_BASE_AND_KEY": 864,
+  "CKM_CONCATENATE_DATA_AND_BASE": 867,
+  "CKM_DES2_KEY_GEN": 304,
+  "CKM_DES3_CBC": 307,
+  "CKM_DES3_CBC_ENCRYPT_DATA": 4355,
+  "CKM_DES3_CBC_PAD": 310,
+  "CKM_DES3_CMAC": 312,
+  "CKM_DES3_CMAC_GENERAL": 311,
+  "CKM_DES3_ECB": 306,
+  "CKM_DES3_ECB_ENCRYPT_DATA": 4354,
+  "CKM_DES3_KEY_GEN": 305,
+  "CKM_DES3_MAC": 308,
+  "CKM_DES3_MAC_GENERAL": 309,
+  "CKM_DES_CBC": 290,
+  "CKM_DES_CBC_ENCRYPT_DATA": 4353,
+  "CKM_DES_CBC_PAD": 293,
+  "CKM_DES_CFB64": 338,
+  "CKM_DES_CFB8": 339,
+  "CKM_DES_ECB": 289,
+  "CKM_DES_ECB_ENCRYPT_DATA": 4352,
+  "CKM_DES_KEY_GEN": 288,
+  "CKM_DES_MAC": 291,
+  "CKM_DES_MAC_GENERAL": 292,
+  "CKM_DES_OFB64": 336,
+  "CKM_DES_OFB8": 337,
+  "CKM_DH_PKCS_DERIVE": 33,
+  "CKM_DH_PKCS_KEY_PAIR_GEN": 32,
+  "CKM_DH_PKCS_PARAMETER_GEN": 8193,
+  "CKM_DSA": 17,
+  "CKM_DSA_FIPS_G_GEN": 8197,
+  "CKM_DSA_KEY_PAIR_GEN": 16,
+  "CKM_DSA_PARAMETER_GEN": 8192,
+  "CKM_DSA_PROBABILISTIC_PARAMETER_GEN": 8195,
+  "CKM_DSA_PROBABLISTIC_PARAMETER_GEN": 8195,
+  "CKM_DSA_SHA1": 18,
+  "CKM_DSA_SHA224": 19,
+  "CKM_DSA_SHA256": 20,
+  "CKM_DSA_SHA384": 21,
+  "CKM_DSA_SHA3_224": 24,
+  "CKM_DSA_SHA3_256": 25,
+  "CKM_DSA_SHA3_384": 26,
+  "CKM_DSA_SHA3_512": 27,
+  "CKM_DSA_SHA512": 22,
+  "CKM_DSA_SHAWE_TAYLOR_PARAMETER_GEN": 8196,
+  "CKM_ECDH1_COFACTOR_DERIVE": 4177,
+  "CKM_ECDH1_DERIVE": 4176,
+  "CKM_ECDH_AES_KEY_WRAP": 4179,
+  "CKM_ECDH_COF_AES_KEY_WRAP": 16441,
+  "CKM_ECDH_X_AES_KEY_WRAP": 16440,
+  "CKM_ECDSA": 4161,
+  "CKM_ECDSA_KEY_PAIR_GEN": 4160,
+  "CKM_ECDSA_SHA1": 4162,
+  "CKM_ECDSA_SHA224": 4163,
+  "CKM_ECDSA_SHA256": 4164,
+  "CKM_ECDSA_SHA384": 4165,
+  "CKM_ECDSA_SHA3_224": 4167,
+  "CKM_ECDSA_SHA3_256": 4168,
+  "CKM_ECDSA_SHA3_384": 4169,
+  "CKM_ECDSA_SHA3_512": 4170,
+  "CKM_ECDSA_SHA512": 4166,
+  "CKM_ECMQV_DERIVE": 4178,
+  "CKM_EC_EDWARDS_KEY_PAIR_GEN": 4181,
+  "CKM_EC_KEY_PAIR_GEN": 4160,
+  "CKM_EC_KEY_PAIR_GEN_W_EXTRA_BITS": 5131,
+  "CKM_EC_MONTGOMERY_KEY_PAIR_GEN": 4182,
+  "CKM_EDDSA": 4183,
+  "CKM_EXTRACT_KEY_FROM_KEY": 869,
+  "CKM_FASTHASH": 4208,
+  "CKM_FORTEZZA_TIMESTAMP": 4128,
+  "CKM_GENERIC_SECRET_KEY_GEN": 848,
+  "CKM_GOST28147": 4642,
+  "CKM_GOST28147_ECB": 4641,
+  "CKM_GOST28147_KEY_GEN": 4640,
+  "CKM_GOST28147_KEY_WRAP": 4644,
+  "CKM_GOST28147_MAC": 4643,
+  "CKM_GOSTR3410": 4609,
+  "CKM_GOSTR3410_DERIVE": 4612,
+  "CKM_GOSTR3410_KEY_PAIR_GEN": 4608,
+  "CKM_GOSTR3410_KEY_WRAP": 4611,
+  "CKM_GOSTR3410_WITH_GOSTR3411": 4610,
+  "CKM_GOSTR3411": 4624,
+  "CKM_GOSTR3411_HMAC": 4625,
+  "CKM_HASH_ML_DSA": 31,
+  "CKM_HASH_ML_DSA_SHA224": 35,
+  "CKM_HASH_ML_DSA_SHA256": 36,
+  "CKM_HASH_ML_DSA_SHA384": 37,
+  "CKM_HASH_ML_DSA_SHA3_224": 39,
+  "CKM_HASH_ML_DSA_SHA3_256": 40,
+  "CKM_HASH_ML_DSA_SHA3_384": 41,
+  "CKM_HASH_ML_DSA_SHA3_512": 42,
+  "CKM_HASH_ML_DSA_SHA512": 38,
+  "CKM_HASH_ML_DSA_SHAKE128": 43,
+  "CKM_HASH_ML_DSA_SHAKE256": 44,
+  "CKM_HASH_SLH_DSA": 52,
+  "CKM_HASH_SLH_DSA_SHA224": 54,
+  "CKM_HASH_SLH_DSA_SHA256": 55,
+  "CKM_HASH_SLH_DSA_SHA384": 56,
+  "CKM_HASH_SLH_DSA_SHA3_224": 58,
+  "CKM_HASH_SLH_DSA_SHA3_256": 59,
+  "CKM_HASH_SLH_DSA_SHA3_384": 60,
+  "CKM_HASH_SLH_DSA_SHA3_512": 61,
+  "CKM_HASH_SLH_DSA_SHA512": 57,
+  "CKM_HASH_SLH_DSA_SHAKE128": 62,
+  "CKM_HASH_SLH_DSA_SHAKE256": 63,
+  "CKM_HKDF_DATA": 16427,
+  "CKM_HKDF_DERIVE": 16426,
+  "CKM_HKDF_KEY_GEN": 16428,
+  "CKM_HOTP": 657,
+  "CKM_HOTP_KEY_GEN": 656,
+  "CKM_HSS": 16435,
+  "CKM_HSS_KEY_PAIR_GEN": 16434,
+  "CKM_IDEA_CBC": 834,
+  "CKM_IDEA_CBC_PAD": 837,
+  "CKM_IDEA_ECB": 833,
+  "CKM_IDEA_KEY_GEN": 832,
+  "CKM_IDEA_MAC": 835,
+  "CKM_IDEA_MAC_GENERAL": 836,
+  "CKM_IKE1_EXTENDED_DERIVE": 16433,
+  "CKM_IKE1_PRF_DERIVE": 16432,
+  "CKM_IKE2_PRF_PLUS_DERIVE": 16430,
+  "CKM_IKE_PRF_DERIVE": 16431,
+  "CKM_JUNIPER_CBC128": 4194,
+  "CKM_JUNIPER_COUNTER": 4195,
+  "CKM_JUNIPER_ECB128": 4193,
+  "CKM_JUNIPER_KEY_GEN": 4192,
+  "CKM_JUNIPER_SHUFFLE": 4196,
+  "CKM_JUNIPER_WRAP": 4197,
+  "CKM_KEA_DERIVE": 4114,
+  "CKM_KEA_KEY_DERIVE": 4113,
+  "CKM_KEA_KEY_PAIR_GEN": 4112,
+  "CKM_KEY_WRAP_LYNKS": 1024,
+  "CKM_KEY_WRAP_SET_OAEP": 1025,
+  "CKM_KIP_DERIVE": 1296,
+  "CKM_KIP_MAC": 1298,
+  "CKM_KIP_WRAP": 1297,
+  "CKM_MD2": 512,
+  "CKM_MD2_HMAC": 513,
+  "CKM_MD2_HMAC_GENERAL": 514,
+  "CKM_MD2_KEY_DERIVATION": 913,
+  "CKM_MD2_RSA_PKCS": 4,
+  "CKM_MD5": 528,
+  "CKM_MD5_HMAC": 529,
+  "CKM_MD5_HMAC_GENERAL": 530,
+  "CKM_MD5_KEY_DERIVATION": 912,
+  "CKM_MD5_RSA_PKCS": 5,
+  "CKM_ML_DSA": 29,
+  "CKM_ML_DSA_KEY_PAIR_GEN": 28,
+  "CKM_ML_KEM": 23,
+  "CKM_ML_KEM_KEY_PAIR_GEN": 15,
+  "CKM_NULL": 16395,
+  "CKM_PBA_SHA1_WITH_SHA1_HMAC": 960,
+  "CKM_PBE_MD2_DES_CBC": 928,
+  "CKM_PBE_MD5_CAST128_CBC": 932,
+  "CKM_PBE_MD5_CAST3_CBC": 931,
+  "CKM_PBE_MD5_CAST5_CBC": 932,
+  "CKM_PBE_MD5_CAST_CBC": 930,
+  "CKM_PBE_MD5_DES_CBC": 929,
+  "CKM_PBE_SHA1_CAST128_CBC": 933,
+  "CKM_PBE_SHA1_CAST5_CBC": 933,
+  "CKM_PBE_SHA1_DES2_EDE_CBC": 937,
+  "CKM_PBE_SHA1_DES3_EDE_CBC": 936,
+  "CKM_PBE_SHA1_RC2_128_CBC": 938,
+  "CKM_PBE_SHA1_RC2_40_CBC": 939,
+  "CKM_PBE_SHA1_RC4_128": 934,
+  "CKM_PBE_SHA1_RC4_40": 935,
+  "CKM_PKCS5_PBKD2": 944,
+  "CKM_POLY1305": 4648,
+  "CKM_POLY1305_KEY_GEN": 4647,
+  "CKM_PUB_KEY_FROM_PRIV_KEY": 16442,
+  "CKM_RC2_CBC": 258,
+  "CKM_RC2_CBC_PAD": 261,
+  "CKM_RC2_ECB": 257,
+  "CKM_RC2_KEY_GEN": 256,
+  "CKM_RC2_MAC": 259,
+  "CKM_RC2_MAC_GENERAL": 260,
+  "CKM_RC4": 273,
+  "CKM_RC4_KEY_GEN": 272,
+  "CKM_RC5_CBC": 818,
+  "CKM_RC5_CBC_PAD": 821,
+  "CKM_RC5_ECB": 817,
+  "CKM_RC5_KEY_GEN": 816,
+  "CKM_RC5_MAC": 819,
+  "CKM_RC5_MAC_GENERAL": 820,
+  "CKM_RIPEMD128": 560,
+  "CKM_RIPEMD128_HMAC": 561,
+  "CKM_RIPEMD128_HMAC_GENERAL": 562,
+  "CKM_RIPEMD128_RSA_PKCS": 7,
+  "CKM_RIPEMD160": 576,
+  "CKM_RIPEMD160_HMAC": 577,
+  "CKM_RIPEMD160_HMAC_GENERAL": 578,
+  "CKM_RIPEMD160_RSA_PKCS": 8,
+  "CKM_RSA_9796": 2,
+  "CKM_RSA_AES_KEY_WRAP": 4180,
+  "CKM_RSA_PKCS": 1,
+  "CKM_RSA_PKCS_KEY_PAIR_GEN": 0,
+  "CKM_RSA_PKCS_OAEP": 9,
+  "CKM_RSA_PKCS_OAEP_TPM_1_1": 16386,
+  "CKM_RSA_PKCS_PSS": 13,
+  "CKM_RSA_PKCS_TPM_1_1": 16385,
+  "CKM_RSA_X9_31": 11,
+  "CKM_RSA_X9_31_KEY_PAIR_GEN": 10,
+  "CKM_RSA_X_509": 3,
+  "CKM_SALSA20": 16416,
+  "CKM_SALSA20_KEY_GEN": 16429,
+  "CKM_SALSA20_POLY1305": 16418,
+  "CKM_SECURID": 642,
+  "CKM_SECURID_KEY_GEN": 640,
+  "CKM_SEED_CBC": 1618,
+  "CKM_SEED_CBC_ENCRYPT_DATA": 1623,
+  "CKM_SEED_CBC_PAD": 1621,
+  "CKM_SEED_ECB": 1617,
+  "CKM_SEED_ECB_ENCRYPT_DATA": 1622,
+  "CKM_SEED_KEY_GEN": 1616,
+  "CKM_SEED_MAC": 1619,
+  "CKM_SEED_MAC_GENERAL": 1620,
+  "CKM_SHA1_KEY_DERIVATION": 914,
+  "CKM_SHA1_RSA_PKCS": 6,
+  "CKM_SHA1_RSA_PKCS_PSS": 14,
+  "CKM_SHA1_RSA_X9_31": 12,
+  "CKM_SHA224": 597,
+  "CKM_SHA224_HMAC": 598,
+  "CKM_SHA224_HMAC_GENERAL": 599,
+  "CKM_SHA224_KEY_DERIVATION": 918,
+  "CKM_SHA224_KEY_GEN": 16388,
+  "CKM_SHA224_RSA_PKCS": 70,
+  "CKM_SHA224_RSA_PKCS_PSS": 71,
+  "CKM_SHA256": 592,
+  "CKM_SHA256_HMAC": 593,
+  "CKM_SHA256_HMAC_GENERAL": 594,
+  "CKM_SHA256_KEY_DERIVATION": 915,
+  "CKM_SHA256_KEY_GEN": 16389,
+  "CKM_SHA256_RSA_PKCS": 64,
+  "CKM_SHA256_RSA_PKCS_PSS": 67,
+  "CKM_SHA384": 608,
+  "CKM_SHA384_HMAC": 609,
+  "CKM_SHA384_HMAC_GENERAL": 610,
+  "CKM_SHA384_KEY_DERIVATION": 916,
+  "CKM_SHA384_KEY_GEN": 16390,
+  "CKM_SHA384_RSA_PKCS": 65,
+  "CKM_SHA384_RSA_PKCS_PSS": 68,
+  "CKM_SHA3_224": 693,
+  "CKM_SHA3_224_HMAC": 694,
+  "CKM_SHA3_224_HMAC_GENERAL": 695,
+  "CKM_SHA3_224_KEY_DERIVATION": 920,
+  "CKM_SHA3_224_KEY_DERIVE": 920,
+  "CKM_SHA3_224_KEY_GEN": 696,
+  "CKM_SHA3_224_RSA_PKCS": 102,
+  "CKM_SHA3_224_RSA_PKCS_PSS": 103,
+  "CKM_SHA3_256": 688,
+  "CKM_SHA3_256_HMAC": 689,
+  "CKM_SHA3_256_HMAC_GENERAL": 690,
+  "CKM_SHA3_256_KEY_DERIVATION": 919,
+  "CKM_SHA3_256_KEY_DERIVE": 919,
+  "CKM_SHA3_256_KEY_GEN": 691,
+  "CKM_SHA3_256_RSA_PKCS": 96,
+  "CKM_SHA3_256_RSA_PKCS_PSS": 99,
+  "CKM_SHA3_384": 704,
+  "CKM_SHA3_384_HMAC": 705,
+  "CKM_SHA3_384_HMAC_GENERAL": 706,
+  "CKM_SHA3_384_KEY_DERIVATION": 921,
+  "CKM_SHA3_384_KEY_DERIVE": 921,
+  "CKM_SHA3_384_KEY_GEN": 707,
+  "CKM_SHA3_384_RSA_PKCS": 97,
+  "CKM_SHA3_384_RSA_PKCS_PSS": 100,
+  "CKM_SHA3_512": 720,
+  "CKM_SHA3_512_HMAC": 721,
+  "CKM_SHA3_512_HMAC_GENERAL": 722,
+  "CKM_SHA3_512_KEY_DERIVATION": 922,
+  "CKM_SHA3_512_KEY_DERIVE": 922,
+  "CKM_SHA3_512_KEY_GEN": 723,
+  "CKM_SHA3_512_RSA_PKCS": 98,
+  "CKM_SHA3_512_RSA_PKCS_PSS": 101,
+  "CKM_SHA512": 624,
+  "CKM_SHA512_224": 72,
+  "CKM_SHA512_224_HMAC": 73,
+  "CKM_SHA512_224_HMAC_GENERAL": 74,
+  "CKM_SHA512_224_KEY_DERIVATION": 75,
+  "CKM_SHA512_224_KEY_GEN": 16392,
+  "CKM_SHA512_256": 76,
+  "CKM_SHA512_256_HMAC": 77,
+  "CKM_SHA512_256_HMAC_GENERAL": 78,
+  "CKM_SHA512_256_KEY_DERIVATION": 79,
+  "CKM_SHA512_256_KEY_GEN": 16393,
+  "CKM_SHA512_HMAC": 625,
+  "CKM_SHA512_HMAC_GENERAL": 626,
+  "CKM_SHA512_KEY_DERIVATION": 917,
+  "CKM_SHA512_KEY_GEN": 16391,
+  "CKM_SHA512_RSA_PKCS": 66,
+  "CKM_SHA512_RSA_PKCS_PSS": 69,
+  "CKM_SHA512_T": 80,
+  "CKM_SHA512_T_HMAC": 81,
+  "CKM_SHA512_T_HMAC_GENERAL": 82,
+  "CKM_SHA512_T_KEY_DERIVATION": 83,
+  "CKM_SHA512_T_KEY_GEN": 16394,
+  "CKM_SHAKE_128_KEY_DERIVATION": 923,
+  "CKM_SHAKE_128_KEY_DERIVE": 923,
+  "CKM_SHAKE_256_KEY_DERIVATION": 924,
+  "CKM_SHAKE_256_KEY_DERIVE": 924,
+  "CKM_SHA_1": 544,
+  "CKM_SHA_1_HMAC": 545,
+  "CKM_SHA_1_HMAC_GENERAL": 546,
+  "CKM_SHA_1_KEY_GEN": 16387,
+  "CKM_SKIPJACK_CBC64": 4098,
+  "CKM_SKIPJACK_CFB16": 4102,
+  "CKM_SKIPJACK_CFB32": 4101,
+  "CKM_SKIPJACK_CFB64": 4100,
+  "CKM_SKIPJACK_CFB8": 4103,
+  "CKM_SKIPJACK_ECB64": 4097,
+  "CKM_SKIPJACK_KEY_GEN": 4096,
+  "CKM_SKIPJACK_OFB64": 4099,
+  "CKM_SKIPJACK_PRIVATE_WRAP": 4105,
+  "CKM_SKIPJACK_RELAYX": 4106,
+  "CKM_SKIPJACK_WRAP": 4104,
+  "CKM_SLH_DSA": 46,
+  "CKM_SLH_DSA_KEY_PAIR_GEN": 45,
+  "CKM_SP800_108_COUNTER_KDF": 940,
+  "CKM_SP800_108_DOUBLE_PIPELINE_KDF": 942,
+  "CKM_SP800_108_FEEDBACK_KDF": 941,
+  "CKM_SSL3_KEY_AND_MAC_DERIVE": 882,
+  "CKM_SSL3_MASTER_KEY_DERIVE": 881,
+  "CKM_SSL3_MASTER_KEY_DERIVE_DH": 883,
+  "CKM_SSL3_MD5_MAC": 896,
+  "CKM_SSL3_PRE_MASTER_KEY_GEN": 880,
+  "CKM_SSL3_SHA1_MAC": 897,
+  "CKM_TLS10_MAC_CLIENT": 983,
+  "CKM_TLS10_MAC_SERVER": 982,
+  "CKM_TLS12_EXTENDED_MASTER_KEY_DERIVE": 86,
+  "CKM_TLS12_EXTENDED_MASTER_KEY_DERIVE_DH": 87,
+  "CKM_TLS12_KDF": 985,
+  "CKM_TLS12_KEY_AND_MAC_DERIVE": 993,
+  "CKM_TLS12_KEY_SAFE_DERIVE": 995,
+  "CKM_TLS12_MAC": 984,
+  "CKM_TLS12_MASTER_KEY_DERIVE": 992,
+  "CKM_TLS12_MASTER_KEY_DERIVE_DH": 994,
+  "CKM_TLS_KDF": 997,
+  "CKM_TLS_KEY_AND_MAC_DERIVE": 886,
+  "CKM_TLS_MAC": 996,
+  "CKM_TLS_MASTER_KEY_DERIVE": 885,
+  "CKM_TLS_MASTER_KEY_DERIVE_DH": 887,
+  "CKM_TLS_PRE_MASTER_KEY_GEN": 884,
+  "CKM_TLS_PRF": 888,
+  "CKM_TWOFISH_CBC": 4243,
+  "CKM_TWOFISH_CBC_PAD": 4245,
+  "CKM_TWOFISH_KEY_GEN": 4242,
+  "CKM_VENDOR_DEFINED": 2147483648,
+  "CKM_WTLS_CLIENT_KEY_AND_MAC_DERIVE": 981,
+  "CKM_WTLS_MASTER_KEY_DERIVE": 977,
+  "CKM_WTLS_MASTER_KEY_DERIVE_DH_ECC": 978,
+  "CKM_WTLS_PRE_MASTER_KEY_GEN": 976,
+  "CKM_WTLS_PRF": 979,
+  "CKM_WTLS_SERVER_KEY_AND_MAC_DERIVE": 980,
+  "CKM_X2RATCHET_DECRYPT": 16424,
+  "CKM_X2RATCHET_ENCRYPT": 16423,
+  "CKM_X2RATCHET_INITIALIZE": 16421,
+  "CKM_X2RATCHET_RESPOND": 16422,
+  "CKM_X3DH_INITIALIZE": 16419,
+  "CKM_X3DH_RESPOND": 16420,
+  "CKM_X9_42_DH_DERIVE": 49,
+  "CKM_X9_42_DH_HYBRID_DERIVE": 50,
+  "CKM_X9_42_DH_KEY_PAIR_GEN": 48,
+  "CKM_X9_42_DH_PARAMETER_GEN": 8194,
+  "CKM_X9_42_MQV_DERIVE": 51,
+  "CKM_XEDDSA": 16425,
+  "CKM_XMSS": 16438,
+  "CKM_XMSSMT": 16439,
+  "CKM_XMSSMT_KEY_PAIR_GEN": 16437,
+  "CKM_XMSS_KEY_PAIR_GEN": 16436,
+  "CKM_XOR_BASE_AND_DATA": 868,
+  "CKO_CERTIFICATE": 1,
+  "CKO_DATA": 0,
+  "CKO_DOMAIN_PARAMETERS": 6,
+  "CKO_HW_FEATURE": 5,
+  "CKO_MECHANISM": 7,
+  "CKO_OTP_KEY": 8,
+  "CKO_PRIVATE_KEY": 3,
+  "CKO_PROFILE": 9,
+  "CKO_PUBLIC_KEY": 2,
+  "CKO_SECRET_KEY": 4,
+  "CKO_TRUST": 11,
+  "CKO_VALIDATION": 10,
+  "CKO_VENDOR_DEFINED": 2147483648,
+  "CKR_ACTION_PROHIBITED": 27,
+  "CKR_AEAD_DECRYPT_FAILED": 66,
+  "CKR_ARGUMENTS_BAD": 7,
+  "CKR_ATTRIBUTE_READ_ONLY": 16,
+  "CKR_ATTRIBUTE_SENSITIVE": 17,
+  "CKR_ATTRIBUTE_TYPE_INVALID": 18,
+  "CKR_ATTRIBUTE_VALUE_INVALID": 19,
+  "CKR_BUFFER_TOO_SMALL": 336,
+  "CKR_CANCEL": 1,
+  "CKR_CANT_LOCK": 10,
+  "CKR_CRYPTOKI_ALREADY_INITIALIZED": 401,
+  "CKR_CRYPTOKI_NOT_INITIALIZED": 400,
+  "CKR_CURVE_NOT_SUPPORTED": 320,
+  "CKR_DATA_INVALID": 32,
+  "CKR_DATA_LEN_RANGE": 33,
+  "CKR_DEVICE_ERROR": 48,
+  "CKR_DEVICE_MEMORY": 49,
+  "CKR_DEVICE_REMOVED": 50,
+  "CKR_DOMAIN_PARAMS_INVALID": 304,
+  "CKR_ENCRYPTED_DATA_INVALID": 64,
+  "CKR_ENCRYPTED_DATA_LEN_RANGE": 65,
+  "CKR_EXCEEDED_MAX_ITERATIONS": 437,
+  "CKR_FIPS_SELF_TEST_FAILED": 438,
+  "CKR_FUNCTION_CANCELED": 80,
+  "CKR_FUNCTION_FAILED": 6,
+  "CKR_FUNCTION_NOT_PARALLEL": 81,
+  "CKR_FUNCTION_NOT_SUPPORTED": 84,
+  "CKR_FUNCTION_REJECTED": 512,
+  "CKR_GENERAL_ERROR": 5,
+  "CKR_HOST_MEMORY": 2,
+  "CKR_INFORMATION_SENSITIVE": 368,
+  "CKR_KEY_CHANGED": 101,
+  "CKR_KEY_EXHAUSTED": 515,
+  "CKR_KEY_FUNCTION_NOT_PERMITTED": 104,
+  "CKR_KEY_HANDLE_INVALID": 96,
+  "CKR_KEY_INDIGESTIBLE": 103,
+  "CKR_KEY_NEEDED": 102,
+  "CKR_KEY_NOT_NEEDED": 100,
+  "CKR_KEY_NOT_WRAPPABLE": 105,
+  "CKR_KEY_SIZE_RANGE": 98,
+  "CKR_KEY_TYPE_INCONSISTENT": 99,
+  "CKR_KEY_UNEXTRACTABLE": 106,
+  "CKR_LIBRARY_LOAD_FAILED": 439,
+  "CKR_MECHANISM_INVALID": 112,
+  "CKR_MECHANISM_PARAM_INVALID": 113,
+  "CKR_MUTEX_BAD": 416,
+  "CKR_MUTEX_NOT_LOCKED": 417,
+  "CKR_NEED_TO_CREATE_THREADS": 9,
+  "CKR_NEW_PIN_MODE": 432,
+  "CKR_NEXT_OTP": 433,
+  "CKR_NO_EVENT": 8,
+  "CKR_OBJECT_HANDLE_INVALID": 130,
+  "CKR_OK": 0,
+  "CKR_OPERATION_ACTIVE": 144,
+  "CKR_OPERATION_CANCEL_FAILED": 514,
+  "CKR_OPERATION_NOT_INITIALIZED": 145,
+  "CKR_OPERATION_NOT_VALIDATED": 519,
+  "CKR_PARAMETER_SET_NOT_SUPPORTED": 521,
+  "CKR_PENDING": 516,
+  "CKR_PIN_EXPIRED": 163,
+  "CKR_PIN_INCORRECT": 160,
+  "CKR_PIN_INVALID": 161,
+  "CKR_PIN_LEN_RANGE": 162,
+  "CKR_PIN_LOCKED": 164,
+  "CKR_PIN_TOO_WEAK": 440,
+  "CKR_PUBLIC_KEY_INVALID": 441,
+  "CKR_RANDOM_NO_RNG": 289,
+  "CKR_RANDOM_SEED_NOT_SUPPORTED": 288,
+  "CKR_SAVED_STATE_INVALID": 352,
+  "CKR_SEED_RANDOM_REQUIRED": 518,
+  "CKR_SESSION_ASYNC_NOT_SUPPORTED": 517,
+  "CKR_SESSION_CLOSED": 176,
+  "CKR_SESSION_COUNT": 177,
+  "CKR_SESSION_EXISTS": 182,
+  "CKR_SESSION_HANDLE_INVALID": 179,
+  "CKR_SESSION_PARALLEL_NOT_SUPPORTED": 180,
+  "CKR_SESSION_READ_ONLY": 181,
+  "CKR_SESSION_READ_ONLY_EXISTS": 183,
+  "CKR_SESSION_READ_WRITE_SO_EXISTS": 184,
+  "CKR_SIGNATURE_INVALID": 192,
+  "CKR_SIGNATURE_LEN_RANGE": 193,
+  "CKR_SLOT_ID_INVALID": 3,
+  "CKR_STATE_UNSAVEABLE": 384,
+  "CKR_TEMPLATE_INCOMPLETE": 208,
+  "CKR_TEMPLATE_INCONSISTENT": 209,
+  "CKR_TOKEN_NOT_INITIALIZED": 520,
+  "CKR_TOKEN_NOT_PRESENT": 224,
+  "CKR_TOKEN_NOT_RECOGNIZED": 225,
+  "CKR_TOKEN_RESOURCE_EXCEEDED": 513,
+  "CKR_TOKEN_WRITE_PROTECTED": 226,
+  "CKR_UNWRAPPING_KEY_HANDLE_INVALID": 240,
+  "CKR_UNWRAPPING_KEY_SIZE_RANGE": 241,
+  "CKR_UNWRAPPING_KEY_TYPE_INCONSISTENT": 242,
+  "CKR_USER_ALREADY_LOGGED_IN": 256,
+  "CKR_USER_ANOTHER_ALREADY_LOGGED_IN": 260,
+  "CKR_USER_NOT_LOGGED_IN": 257,
+  "CKR_USER_PIN_NOT_INITIALIZED": 258,
+  "CKR_USER_TOO_MANY_TYPES": 261,
+  "CKR_USER_TYPE_INVALID": 259,
+  "CKR_VENDOR_DEFINED": 2147483648,
+  "CKR_WRAPPED_KEY_INVALID": 272,
+  "CKR_WRAPPED_KEY_LEN_RANGE": 274,
+  "CKR_WRAPPING_KEY_HANDLE_INVALID": 275,
+  "CKR_WRAPPING_KEY_SIZE_RANGE": 276,
+  "CKR_WRAPPING_KEY_TYPE_INCONSISTENT": 277,
+  "CKS_LAST_VALIDATION_OK": 1,
+  "CKS_RO_PUBLIC_SESSION": 0,
+  "CKS_RO_USER_FUNCTIONS": 1,
+  "CKS_RW_PUBLIC_SESSION": 2,
+  "CKS_RW_SO_FUNCTIONS": 4,
+  "CKS_RW_USER_FUNCTIONS": 3,
+  "CKU_CONTEXT_SPECIFIC": 2,
+  "CKU_SO": 0,
+  "CKU_USER": 1,
+  "CKZ_DATA_SPECIFIED": 1,
+  "CKZ_SALT_SPECIFIED": 1,
+  "CK_EFFECTIVELY_INFINITE": 0,
+  "CK_FALSE": 0,
+  "CK_INVALID_HANDLE": 0,
+  "CK_TRUE": 1,
+  "CK_UNAVAILABLE_INFORMATION": 18446744073709551615
+ },
+ "dicts": {
+  "CKA": [
+   "CKA_AC_ISSUER",
+   "CKA_ALLOWED_MECHANISMS",
+   "CKA_ALWAYS_AUTHENTICATE",
+   "CKA_ALWAYS_SENSITIVE",
+   "CKA_APPLICATION",
+   "CKA_ATTR_TYPES",
+   "CKA_AUTH_PIN_FLAGS",
+   "CKA_BASE",
+   "CKA_BITS_PER_PIXEL",
+   "CKA_CERTIFICATE_CATEGORY",
+   "CKA_CERTIFICATE_TYPE",
+   "CKA_CHAR_COLUMNS",
+   "CKA_CHAR_ROWS",
+   "CKA_CHAR_SETS",
+   "CKA_CHECK_VALUE",
+   "CKA_CLASS",
+   "CKA_COEFFICIENT",
+   "CKA_COLOR",
+   "CKA_COPYABLE",
+   "CKA_DECAPSULATE",
+   "CKA_DECAPSULATE_TEMPLATE",
+   "CKA_DECRYPT",
+   "CKA_DEFAULT_CMS_ATTRIBUTES",
+   "CKA_DERIVE",
+   "CKA_DERIVE_TEMPLATE",
+   "CKA_DESTROYABLE",
+   "CKA_ECDSA_PARAMS",
+   "CKA_EC_PARAMS",
+   "CKA_EC_POINT",
+   "CKA_ENCAPSULATE",
+   "CKA_ENCAPSULATE_TEMPLATE",
+   "CKA_ENCODING_METHODS",
+   "CKA_ENCRYPT",
+   "CKA_END_DATE",
+   "CKA_EXPONENT_1",
+   "CKA_EXPONENT_2",
+   "CKA_EXTRACTABLE",
+   "CKA_GOST28147_PARAMS",
+   "CKA_GOSTR3410_PARAMS",
+   "CKA_GOSTR3411_PARAMS",
+   "CKA_HASH_OF_CERTIFICATE",
+   "CKA_HASH_OF_ISSUER_PUBLIC_KEY",
+   "CKA_HASH_OF_SUBJECT_PUBLIC_KEY",
+   "CKA_HAS_RESET",
+   "CKA_HSS_KEYS_REMAINING",
+   "CKA_HSS_LEVELS",
+   "CKA_HSS_LMOTS_TYPE",
+   "CKA_HSS_LMOTS_TYPES",
+   "CKA_HSS_LMS_TYPE",
+   "CKA_HSS_LMS_TYPES",
+   "CKA_HW_FEATURE_TYPE",
+   "CKA_ID",
+   "CKA_ISSUER",
+   "CKA_JAVA_MIDP_SECURITY_DOMAIN",
+   "CKA_KEY_GEN_MECHANISM",
+   "CKA_KEY_TYPE",
+   "CKA_LABEL",
+   "CKA_LOCAL",
+   "CKA_MECHANISM_TYPE",
+   "CKA_MIME_TYPES",
+   "CKA_MODIFIABLE",
+   "CKA_MODULUS",
+   "CKA_MODULUS_BITS",
+   "CKA_NAME_HASH_ALGORITHM",
+   "CKA_NEVER_EXTRACTABLE",
+   "CKA_OBJECT_ID",
+   "CKA_OBJECT_VALIDATION_FLAGS",
+   "CKA_OTP_CHALLENGE_REQUIREMENT",
+   "CKA_OTP_COUNTER",
+   "CKA_OTP_COUNTER_REQUIREMENT",
+   "CKA_OTP_FORMAT",
+   "CKA_OTP_LENGTH",
+   "CKA_OTP_PIN_REQUIREMENT",
+   "CKA_OTP_SERVICE_IDENTIFIER",
+   "CKA_OTP_SERVICE_LOGO",
+   "CKA_OTP_SERVICE_LOGO_TYPE",
+   "CKA_OTP_TIME",
+   "CKA_OTP_TIME_INTERVAL",
+   "CKA_OTP_TIME_REQUIREMENT",
+   "CKA_OTP_USER_FRIENDLY_MODE",
+   "CKA_OTP_USER_IDENTIFIER",
+   "CKA_OWNER",
+   "CKA_PARAMETER_SET",
+   "CKA_PIXEL_X",
+   "CKA_PIXEL_Y",
+   "CKA_PRIME",
+   "CKA_PRIME_1",
+   "CKA_PRIME_2",
+   "CKA_PRIME_BITS",
+   "CKA_PRIVATE",
+   "CKA_PRIVATE_EXPONENT",
+   "CKA_PROFILE_ID",
+   "CKA_PUBLIC_CRC64_VALUE",
+   "CKA_PUBLIC_EXPONENT",
+   "CKA_PUBLIC_KEY_INFO",
+   "CKA_REQUIRED_CMS_ATTRIBUTES",
+   "CKA_RESET_ON_INIT",
+   "CKA_RESOLUTION",
+   "CKA_SECONDARY_AUTH",
+   "CKA_SEED",
+   "CKA_SENSITIVE",
+   "CKA_SERIAL_NUMBER",
+   "CKA_SIGN",
+   "CKA_SIGN_RECOVER",
+   "CKA_START_DATE",
+   "CKA_SUBJECT",
+   "CKA_SUBPRIME",
+   "CKA_SUBPRIME_BITS",
+   "CKA_SUB_PRIME_BITS",
+   "CKA_SUPPORTED_CMS_ATTRIBUTES",
+   "CKA_TOKEN",
+   "CKA_TRUSTED",
+   "CKA_TRUST_CLIENT_AUTH",
+   "CKA_TRUST_CODE_SIGNING",
+   "CKA_TRUST_EMAIL_PROTECTION",
+   "CKA_TRUST_IPSEC_IKE",
+   "CKA_TRUST_OCSP_SIGNING",
+   "CKA_TRUST_SERVER_AUTH",
+   "CKA_TRUST_TIME_STAMPING",
+   "CKA_UNIQUE_ID",
+   "CKA_UNWRAP",
+   "CKA_UNWRAP_TEMPLATE",
+   "CKA_URL",
+   "CKA_VALIDATION_AUTHORITY_TYPE",
+   "CKA_VALIDATION_CERTIFICATE_IDENTIFIER",
+   "CKA_VALIDATION_CERTIFICATE_URI",
+   "CKA_VALIDATION_COUNTRY",
+   "CKA_VALIDATION_FLAG",
+   "CKA_VALIDATION_LEVEL",
+   "CKA_VALIDATION_MODULE_ID",
+   "CKA_VALIDATION_PROFILE",
+   "CKA_VALIDATION_TYPE",
+   "CKA_VALIDATION_VENDOR_URI",
+   "CKA_VALIDATION_VERSION",
+   "CKA_VALUE",
+   "CKA_VALUE_BITS",
+   "CKA_VALUE_LEN",
+   "CKA_VERIFY",
+   "CKA_VERIFY_RECOVER",
+   "CKA_WRAP",
+   "CKA_WRAP_TEMPLATE",
+   "CKA_WRAP_WITH_TRUSTED",
+   "CKA_X2RATCHET_BAG",
+   "CKA_X2RATCHET_BAGSIZE",
+   "CKA_X2RATCHET_BOBS1STMSG",
+   "CKA_X2RATCHET_CKR",
+   "CKA_X2RATCHET_CKS",
+   "CKA_X2RATCHET_DHP",
+   "CKA_X2RATCHET_DHR",
+   "CKA_X2RATCHET_DHS",
+   "CKA_X2RATCHET_HKR",
+   "CKA_X2RATCHET_HKS",
+   "CKA_X2RATCHET_ISALICE",
+   "CKA_X2RATCHET_NHKR",
+   "CKA_X2RATCHET_NHKS",
+   "CKA_X2RATCHET_NR",
+   "CKA_X2RATCHET_NS",
+   "CKA_X2RATCHET_PNS",
+   "CKA_X2RATCHET_RK"
+  ],
+  "CKC": [
+   "CKC_WTLS",
+   "CKC_X_509",
+   "CKC_X_509_ATTR_CERT"
+  ],
+  "CKD": [
+   "CKD_BLAKE2B_160_KDF",
+   "CKD_BLAKE2B_256_KDF",
+   "CKD_BLAKE2B_384_KDF",
+   "CKD_BLAKE2B_512_KDF",
+   "CKD_CPDIVERSIFY_KDF",
+   "CKD_NULL",
+   "CKD_SHA1_KDF",
+   "CKD_SHA1_KDF_ASN1",
+   "CKD_SHA1_KDF_CONCATENATE",
+   "CKD_SHA1_KDF_SP800",
+   "CKD_SHA224_KDF",
+   "CKD_SHA224_KDF_SP800",
+   "CKD_SHA256_KDF",
+   "CKD_SHA256_KDF_SP800",
+   "CKD_SHA384_KDF",
+   "CKD_SHA384_KDF_SP800",
+   "CKD_SHA3_224_KDF",
+   "CKD_SHA3_224_KDF_SP800",
+   "CKD_SHA3_256_KDF",
+   "CKD_SHA3_256_KDF_SP800",
+   "CKD_SHA3_384_KDF",
+   "CKD_SHA3_384_KDF_SP800",
+   "CKD_SHA3_512_KDF",
+   "CKD_SHA3_512_KDF_SP800",
+   "CKD_SHA512_KDF",
+   "CKD_SHA512_KDF_SP800"
+  ],
+  "CKF": [
+   "CKF_ARRAY_ATTRIBUTE",
+   "CKF_ASYNC_SESSION",
+   "CKF_ASYNC_SESSION_SUPPORTED",
+   "CKF_CLOCK_ON_TOKEN",
+   "CKF_DECAPSULATE",
+   "CKF_DECRYPT",
+   "CKF_DERIVE",
+   "CKF_DIGEST",
+   "CKF_DONT_BLOCK",
+   "CKF_DUAL_CRYPTO_OPERATIONS",
+   "CKF_EC_COMPRESS",
+   "CKF_EC_CURVENAME",
+   "CKF_EC_ECPARAMETERS",
+   "CKF_EC_F_2M",
+   "CKF_EC_F_P",
+   "CKF_EC_NAMEDCURVE",
+   "CKF_EC_OID",
+   "CKF_EC_UNCOMPRESS",
+   "CKF_ENCAPSULATE",
+   "CKF_ENCRYPT",
+   "CKF_END_OF_MESSAGE",
+   "CKF_ERROR_STATE",
+   "CKF_EXCLUDE_CHALLENGE",
+   "CKF_EXCLUDE_COUNTER",
+   "CKF_EXCLUDE_PIN",
+   "CKF_EXCLUDE_TIME",
+   "CKF_EXTENSION",
+   "CKF_FIND_OBJECTS",
+   "CKF_GENERATE",
+   "CKF_GENERATE_KEY_PAIR",
+   "CKF_HKDF_SALT_DATA",
+   "CKF_HKDF_SALT_KEY",
+   "CKF_HKDF_SALT_NULL",
+   "CKF_HW",
+   "CKF_HW_SLOT",
+   "CKF_INTERFACE_FORK_SAFE",
+   "CKF_LIBRARY_CANT_CREATE_OS_THREADS",
+   "CKF_LOGIN_REQUIRED",
+   "CKF_MESSAGE_DECRYPT",
+   "CKF_MESSAGE_ENCRYPT",
+   "CKF_MESSAGE_SIGN",
+   "CKF_MESSAGE_VERIFY",
+   "CKF_MULTI_MESSAGE",
+   "CKF_MULTI_MESSGE",
+   "CKF_NEXT_OTP",
+   "CKF_OS_LOCKING_OK",
+   "CKF_PROTECTED_AUTHENTICATION_PATH",
+   "CKF_REMOVABLE_DEVICE",
+   "CKF_RESTORE_KEY_NOT_NEEDED",
+   "CKF_RNG",
+   "CKF_RW_SESSION",
+   "CKF_SECONDARY_AUTHENTICATION",
+   "CKF_SEED_RANDOM_REQUIRED",
+   "CKF_SERIAL_SESSION",
+   "CKF_SIGN",
+   "CKF_SIGN_RECOVER",
+   "CKF_SO_PIN_COUNT_LOW",
+   "CKF_SO_PIN_FINAL_TRY",
+   "CKF_SO_PIN_LOCKED",
+   "CKF_SO_PIN_TO_BE_CHANGED",
+   "CKF_TOKEN_INITIALIZED",
+   "CKF_TOKEN_PRESENT",
+   "CKF_UNWRAP",
+   "CKF_USER_FRIENDLY_OTP",
+   "CKF_USER_PIN_COUNT_LOW",
+   "CKF_USER_PIN_FINAL_TRY",
+   "CKF_USER_PIN_INITIALIZED",
+   "CKF_USER_PIN_LOCKED",
+   "CKF_USER_PIN_TO_BE_CHANGED",
+   "CKF_VERIFY",
+   "CKF_VERIFY_RECOVER",
+   "CKF_WRAP",
+   "CKF_WRITE_PROTECTED"
+  ],
+  "CKG": [
+   "CKG_GENERATE",
+   "CKG_GENERATE_COUNTER",
+   "CKG_GENERATE_COUNTER_XOR",
+   "CKG_GENERATE_RANDOM",
+   "CKG_MGF1_SHA1",
+   "CKG_MGF1_SHA224",
+   "CKG_MGF1_SHA256",
+   "CKG_MGF1_SHA384",
+   "CKG_MGF1_SHA3_224",
+   "CKG_MGF1_SHA3_256",
+   "CKG_MGF1_SHA3_384",
+   "CKG_MGF1_SHA3_512",
+   "CKG_MGF1_SHA512",
+   "CKG_NO_GENERATE"
+  ],
+  "CKH": [
+   "CKH_CLOCK",
+   "CKH_DETERMINISTIC_REQUIRED",
+   "CKH_HEDGE_PREFERRED",
+   "CKH_HEDGE_REQUIRED",
+   "CKH_MONOTONIC_COUNTER",
+   "CKH_USER_INTERFACE"
+  ],
+  "CKK": [
+   "CKK_ACTI",
+   "CKK_AES",
+   "CKK_AES_XTS",
+   "CKK_ARIA",
+   "CKK_BATON",
+   "CKK_BLAKE2B_160_HMAC",
+   "CKK_BLAKE2B_256_HMAC",
+   "CKK_BLAKE2B_384_HMAC",
+   "CKK_BLAKE2B_512_HMAC",
+   "CKK_BLOWFISH",
+   "CKK_CAMELLIA",
+   "CKK_CAST",
+   "CKK_CAST128",
+   "CKK_CAST3",
+   "CKK_CAST5",
+   "CKK_CDMF",
+   "CKK_CHACHA20",
+   "CKK_DES",
+   "CKK_DES2",
+   "CKK_DES3",
+   "CKK_DH",
+   "CKK_DSA",
+   "CKK_EC",
+   "CKK_ECDSA",
+   "CKK_EC_EDWARDS",
+   "CKK_EC_MONTGOMERY",
+   "CKK_GENERIC_SECRET",
+   "CKK_GOST28147",
+   "CKK_GOSTR3410",
+   "CKK_GOSTR3411",
+   "CKK_HKDF",
+   "CKK_HOTP",
+   "CKK_HSS",
+   "CKK_IDEA",
+   "CKK_JUNIPER",
+   "CKK_KEA",
+   "CKK_MD5_HMAC",
+   "CKK_ML_DSA",
+   "CKK_ML_KEM",
+   "CKK_POLY1305",
+   "CKK_RC2",
+   "CKK_RC4",
+   "CKK_RC5",
+   "CKK_RIPEMD128_HMAC",
+   "CKK_RIPEMD160_HMAC",
+   "CKK_RSA",
+   "CKK_SALSA20",
+   "CKK_SECURID",
+   "CKK_SEED",
+   "CKK_SHA224_HMAC",
+   "CKK_SHA256_HMAC",
+   "CKK_SHA384_HMAC",
+   "CKK_SHA3_224_HMAC",
+   "CKK_SHA3_256_HMAC",
+   "CKK_SHA3_384_HMAC",
+   "CKK_SHA3_512_HMAC",
+   "CKK_SHA512_224_HMAC",
+   "CKK_SHA512_256_HMAC",
+   "CKK_SHA512_HMAC",
+   "CKK_SHA512_T_HMAC",
+   "CKK_SHA_1_HMAC",
+   "CKK_SKIPJACK",
+   "CKK_SLH_DSA",
+   "CKK_TWOFISH",
+   "CKK_X2RATCHET",
+   "CKK_X9_42_DH",
+   "CKK_XMSS",
+   "CKK_XMSSMT"
+  ],
+  "CKM": [
+   "CKM_ACTI",
+   "CKM_ACTI_KEY_GEN",
+   "CKM_AES_CBC",
+   "CKM_AES_CBC_ENCRYPT_DATA",
+   "CKM_AES_CBC_PAD",
+   "CKM_AES_CCM",
+   "CKM_AES_CFB1",
+   "CKM_AES_CFB128",
+   "CKM_AES_CFB64",
+   "CKM_AES_CFB8",
+   "CKM_AES_CMAC",
+   "CKM_AES_CMAC_GENERAL",
+   "CKM_AES_CTR",
+   "CKM_AES_CTS",
+   "CKM_AES_ECB",
+   "CKM_AES_ECB_ENCRYPT_DATA",
+   "CKM_AES_GCM",
+   "CKM_AES_GMAC",
+   "CKM_AES_KEY_GEN",
+   "CKM_AES_KEY_WRAP",
+   "CKM_AES_KEY_WRAP_KWP",
+   "CKM_AES_KEY_WRAP_PAD",
+   "CKM_AES_KEY_WRAP_PKCS7",
+   "CKM_AES_MAC",
+   "CKM_AES_MAC_GENERAL",
+   "CKM_AES_OFB",
+   "CKM_AES_XCBC_MAC",
+   "CKM_AES_XCBC_MAC_96",
+   "CKM_AES_XTS",
+   "CKM_AES_XTS_KEY_GEN",
+   "CKM_ARIA_CBC",
+   "CKM_ARIA_CBC_ENCRYPT_DATA",
+   "CKM_ARIA_CBC_PAD",
+   "CKM_ARIA_ECB",
+   "CKM_ARIA_ECB_ENCRYPT_DATA",
+   "CKM_ARIA_KEY_GEN",
+   "CKM_ARIA_MAC",
+   "CKM_ARIA_MAC_GENERAL",
+   "CKM_BATON_CBC128",
+   "CKM_BATON_COUNTER",
+   "CKM_BATON_ECB128",
+   "CKM_BATON_ECB96",
+   "CKM_BATON_KEY_GEN",
+   "CKM_BATON_SHUFFLE",
+   "CKM_BATON_WRAP",
+   "CKM_BLAKE2B_160",
+   "CKM_BLAKE2B_160_HMAC",
+   "CKM_BLAKE2B_160_HMAC_GENERAL",
+   "CKM_BLAKE2B_160_KEY_DERIVE",
+   "CKM_BLAKE2B_160_KEY_GEN",
+   "CKM_BLAKE2B_256",
+   "CKM_BLAKE2B_256_HMAC",
+   "CKM_BLAKE2B_256_HMAC_GENERAL",
+   "CKM_BLAKE2B_256_KEY_DERIVE",
+   "CKM_BLAKE2B_256_KEY_GEN",
+   "CKM_BLAKE2B_384",
+   "CKM_BLAKE2B_384_HMAC",
+   "CKM_BLAKE2B_384_HMAC_GENERAL",
+   "CKM_BLAKE2B_384_KEY_DERIVE",
+   "CKM_BLAKE2B_384_KEY_GEN",
+   "CKM_BLAKE2B_512",
+   "CKM_BLAKE2B_512_HMAC",
+   "CKM_BLAKE2B_512_HMAC_GENERAL",
+   "CKM_BLAKE2B_512_KEY_DERIVE",
+   "CKM_BLAKE2B_512_KEY_GEN",
+   "CKM_BLOWFISH_CBC",
+   "CKM_BLOWFISH_CBC_PAD",
+   "CKM_BLOWFISH_KEY_GEN",
+   "CKM_CAMELLIA_CBC",
+   "CKM_CAMELLIA_CBC_ENCRYPT_DATA",
+   "CKM_CAMELLIA_CBC_PAD",
+   "CKM_CAMELLIA_CTR",
+   "CKM_CAMELLIA_ECB",
+   "CKM_CAMELLIA_ECB_ENCRYPT_DATA",
+   "CKM_CAMELLIA_KEY_GEN",
+   "CKM_CAMELLIA_MAC",
+   "CKM_CAMELLIA_MAC_GENERAL",
+   "CKM_CAST128_CBC",
+   "CKM_CAST128_CBC_PAD",
+   "CKM_CAST128_ECB",
+   "CKM_CAST128_KEY_GEN",
+   "CKM_CAST128_MAC",
+   "CKM_CAST128_MAC_GENERAL",
+   "CKM_CAST3_CBC",
+   "CKM_CAST3_CBC_PAD",
+   "CKM_CAST3_ECB",
+   "CKM_CAST3_KEY_GEN",
+   "CKM_CAST3_MAC",
+   "CKM_CAST3_MAC_GENERAL",
+   "CKM_CAST5_CBC",
+   "CKM_CAST5_CBC_PAD",
+   "CKM_CAST5_ECB",
+   "CKM_CAST5_KEY_GEN",
+   "CKM_CAST5_MAC",
+   "CKM_CAST5_MAC_GENERAL",
+   "CKM_CAST_CBC",
+   "CKM_CAST_CBC_PAD",
+   "CKM_CAST_ECB",
+   "CKM_CAST_KEY_GEN",
+   "CKM_CAST_MAC",
+   "CKM_CAST_MAC_GENERAL",
+   "CKM_CDMF_CBC",
+   "CKM_CDMF_CBC_PAD",
+   "CKM_CDMF_ECB",
+   "CKM_CDMF_KEY_GEN",
+   "CKM_CDMF_MAC",
+   "CKM_CDMF_MAC_GENERAL",
+   "CKM_CHACHA20",
+   "CKM_CHACHA20_KEY_GEN",
+   "CKM_CHACHA20_POLY1305",
+   "CKM_CMS_SIG",
+   "CKM_CONCATENATE_BASE_AND_DATA",
+   "CKM_CONCATENATE_BASE_AND_KEY",
+   "CKM_CONCATENATE_DATA_AND_BASE",
+   "CKM_DES2_KEY_GEN",
+   "CKM_DES3_CBC",
+   "CKM_DES3_CBC_ENCRYPT_DATA",
+   "CKM_DES3_CBC_PAD",
+   "CKM_DES3_CMAC",
+   "CKM_DES3_CMAC_GENERAL",
+   "CKM_DES3_ECB",
+   "CKM_DES3_ECB_ENCRYPT_DATA",
+   "CKM_DES3_KEY_GEN",
+   "CKM_DES3_MAC",
+   "CKM_DES3_MAC_GENERAL",
+   "CKM_DES_CBC",
+   "CKM_DES_CBC_ENCRYPT_DATA",
+   "CKM_DES_CBC_PAD",
+   "CKM_DES_CFB64",
+   "CKM_DES_CFB8",
+   "CKM_DES_ECB",
+   "CKM_DES_ECB_ENCRYPT_DATA",
+   "CKM_DES_KEY_GEN",
+   "CKM_DES_MAC",
+   "CKM_DES_MAC_GENERAL",
+   "CKM_DES_OFB64",
+   "CKM_DES_OFB8",
+   "CKM_DH_PKCS_DERIVE",
+   "CKM_DH_PKCS_KEY_PAIR_GEN",
+   "CKM_DH_PKCS_PARAMETER_GEN",
+   "CKM_DSA",
+   "CKM_DSA_FIPS_G_GEN",
+   "CKM_DSA_KEY_PAIR_GEN",
+   "CKM_DSA_PARAMETER_GEN",
+   "CKM_DSA_PROBABILISTIC_PARAMETER_GEN",
+   "CKM_DSA_PROBABLISTIC_PARAMETER_GEN",
+   "CKM_DSA_SHA1",
+   "CKM_DSA_SHA224",
+   "CKM_DSA_SHA256",
+   "CKM_DSA_SHA384",
+   "CKM_DSA_SHA3_224",
+   "CKM_DSA_SHA3_256",
+   "CKM_DSA_SHA3_384",
+   "CKM_DSA_SHA3_512",
+   "CKM_DSA_SHA512",
+   "CKM_DSA_SHAWE_TAYLOR_PARAMETER_GEN",
+   "CKM_ECDH1_COFACTOR_DERIVE",
+   "CKM_ECDH1_DERIVE",
+   "CKM_ECDH_AES_KEY_WRAP",
+   "CKM_ECDH_COF_AES_KEY_WRAP",
+   "CKM_ECDH_X_AES_KEY_WRAP",
+   "CKM_ECDSA",
+   "CKM_ECDSA_KEY_PAIR_GEN",
+   "CKM_ECDSA_SHA1",
+   "CKM_ECDSA_SHA224",
+   "CKM_ECDSA_SHA256",
+   "CKM_ECDSA_SHA384",
+   "CKM_ECDSA_SHA3_224",
+   "CKM_ECDSA_SHA3_256",
+   "CKM_ECDSA_SHA3_384",
+   "CKM_ECDSA_SHA3_512",
+   "CKM_ECDSA_SHA512",
+   "CKM_ECMQV_DERIVE",
+   "CKM_EC_EDWARDS_KEY_PAIR_GEN",
+   "CKM_EC_KEY_PAIR_GEN",
+   "CKM_EC_KEY_PAIR_GEN_W_EXTRA_BITS",
+   "CKM_EC_MONTGOMERY_KEY_PAIR_GEN",
+   "CKM_EDDSA",
+   "CKM_EXTRACT_KEY_FROM_KEY",
+   "CKM_FASTHASH",
+   "CKM_FORTEZZA_TIMESTAMP",
+   "CKM_GENERIC_SECRET_KEY_GEN",
+   "CKM_GOST28147",
+   "CKM_GOST28147_ECB",
+   "CKM_GOST28147_KEY_GEN",
+   "CKM_GOST28147_KEY_WRAP",
+   "CKM_GOST28147_MAC",
+   "CKM_GOSTR3410",
+   "CKM_GOSTR3410_DERIVE",
+   "CKM_GOSTR3410_KEY_PAIR_GEN",
+   "CKM_GOSTR3410_KEY_WRAP",
+   "CKM_GOSTR3410_WITH_GOSTR3411",
+   "CKM_GOSTR3411",
+   "CKM_GOSTR3411_HMAC",
+   "CKM_HASH_ML_DSA",
+   "CKM_HASH_ML_DSA_SHA224",
+   "CKM_HASH_ML_DSA_SHA256",
+   "CKM_HASH_ML_DSA_SHA384",
+   "CKM_HASH_ML_DSA_SHA3_224",
+   "CKM_HASH_ML_DSA_SHA3_256",
+   "CKM_HASH_ML_DSA_SHA3_384",
+   "CKM_HASH_ML_DSA_SHA3_512",
+   "CKM_HASH_ML_DSA_SHA512",
+   "CKM_HASH_ML_DSA_SHAKE128",
+   "CKM_HASH_ML_DSA_SHAKE256",
+   "CKM_HASH_SLH_DSA",
+   "CKM_HASH_SLH_DSA_SHA224",
+   "CKM_HASH_SLH_DSA_SHA256",
+   "CKM_HASH_SLH_DSA_SHA384",
+   "CKM_HASH_SLH_DSA_SHA3_224",
+   "CKM_HASH_SLH_DSA_SHA3_256",
+   "CKM_HASH_SLH_DSA_SHA3_384",
+   "CKM_HASH_SLH_DSA_SHA3_512",
+   "CKM_HASH_SLH_DSA_SHA512",
+   "CKM_HASH_SLH_DSA_SHAKE128",
+   "CKM_HASH_SLH_DSA_SHAKE256",
+   "CKM_HKDF_DATA",
+   "CKM_HKDF_DERIVE",
+   "CKM_HKDF_KEY_GEN",
+   "CKM_HOTP",
+   "CKM_HOTP_KEY_GEN",
+   "CKM_HSS",
+   "CKM_HSS_KEY_PAIR_GEN",
+   "CKM_IDEA_CBC",
+   "CKM_IDEA_CBC_PAD",
+   "CKM_IDEA_ECB",
+   "CKM_IDEA_KEY_GEN",
+   "CKM_IDEA_MAC",
+   "CKM_IDEA_MAC_GENERAL",
+   "CKM_IKE1_EXTENDED_DERIVE",
+   "CKM_IKE1_PRF_DERIVE",
+   "CKM_IKE2_PRF_PLUS_DERIVE",
+   "CKM_IKE_PRF_DERIVE",
+   "CKM_JUNIPER_CBC128",
+   "CKM_JUNIPER_COUNTER",
+   "CKM_JUNIPER_ECB128",
+   "CKM_JUNIPER_KEY_GEN",
+   "CKM_JUNIPER_SHUFFLE",
+   "CKM_JUNIPER_WRAP",
+   "CKM_KEA_DERIVE",
+   "CKM_KEA_KEY_DERIVE",
+   "CKM_KEA_KEY_PAIR_GEN",
+   "CKM_KEY_WRAP_LYNKS",
+   "CKM_KEY_WRAP_SET_OAEP",
+   "CKM_KIP_DERIVE",
+   "CKM_KIP_MAC",
+   "CKM_KIP_WRAP",
+   "CKM_MD2",
+   "CKM_MD2_HMAC",
+   "CKM_MD2_HMAC_GENERAL",
+   "CKM_MD2_KEY_DERIVATION",
+   "CKM_MD2_RSA_PKCS",
+   "CKM_MD5",
+   "CKM_MD5_HMAC",
+   "CKM_MD5_HMAC_GENERAL",
+   "CKM_MD5_KEY_DERIVATION",
+   "CKM_MD5_RSA_PKCS",
+   "CKM_ML_DSA",
+   "CKM_ML_DSA_KEY_PAIR_GEN",
+   "CKM_ML_KEM",
+   "CKM_ML_KEM_KEY_PAIR_GEN",
+   "CKM_NULL",
+   "CKM_PBA_SHA1_WITH_SHA1_HMAC",
+   "CKM_PBE_MD2_DES_CBC",
+   "CKM_PBE_MD5_CAST128_CBC",
+   "CKM_PBE_MD5_CAST3_CBC",
+   "CKM_PBE_MD5_CAST5_CBC",
+   "CKM_PBE_MD5_CAST_CBC",
+   "CKM_PBE_MD5_DES_CBC",
+   "CKM_PBE_SHA1_CAST128_CBC",
+   "CKM_PBE_SHA1_CAST5_CBC",
+   "CKM_PBE_SHA1_DES2_EDE_CBC",
+   "CKM_PBE_SHA1_DES3_EDE_CBC",
+   "CKM_PBE_SHA1_RC2_128_CBC",
+   "CKM_PBE_SHA1_RC2_40_CBC",
+   "CKM_PBE_SHA1_RC4_128",
+   "CKM_PBE_SHA1_RC4_40",
+   "CKM_PKCS5_PBKD2",
+   "CKM_POLY1305",
+   "CKM_POLY1305_KEY_GEN",
+   "CKM_PUB_KEY_FROM_PRIV_KEY",
+   "CKM_RC2_CBC",
+   "CKM_RC2_CBC_PAD",
+   "CKM_RC2_ECB",
+   "CKM_RC2_KEY_GEN",
+   "CKM_RC2_MAC",
+   "CKM_RC2_MAC_GENERAL",
+   "CKM_RC4",
+   "CKM_RC4_KEY_GEN",
+   "CKM_RC5_CBC",
+   "CKM_RC5_CBC_PAD",
+   "CKM_RC5_ECB",
+   "CKM_RC5_KEY_GEN",
+   "CKM_RC5_MAC",
+   "CKM_RC5_MAC_GENERAL",
+   "CKM_RIPEMD128",
+   "CKM_RIPEMD128_HMAC",
+   "CKM_RIPEMD128_HMAC_GENERAL",
+   "CKM_RIPEMD128_RSA_PKCS",
+   "CKM_RIPEMD160",
+   "CKM_RIPEMD160_HMAC",
+   "CKM_RIPEMD160_HMAC_GENERAL",
+   "CKM_RIPEMD160_RSA_PKCS",
+   "CKM_RSA_9796",
+   "CKM_RSA_AES_KEY_WRAP",
+   "CKM_RSA_PKCS",
+   "CKM_RSA_PKCS_KEY_PAIR_GEN",
+   "CKM_RSA_PKCS_OAEP",
+   "CKM_RSA_PKCS_OAEP_TPM_1_1",
+   "CKM_RSA_PKCS_PSS",
+   "CKM_RSA_PKCS_TPM_1_1",
+   "CKM_RSA_X9_31",
+   "CKM_RSA_X9_31_KEY_PAIR_GEN",
+   "CKM_RSA_X_509",
+   "CKM_SALSA20",
+   "CKM_SALSA20_KEY_GEN",
+   "CKM_SALSA20_POLY1305",
+   "CKM_SECURID",
+   "CKM_SECURID_KEY_GEN",
+   "CKM_SEED_CBC",
+   "CKM_SEED_CBC_ENCRYPT_DATA",
+   "CKM_SEED_CBC_PAD",
+   "CKM_SEED_ECB",
+   "CKM_SEED_ECB_ENCRYPT_DATA",
+   "CKM_SEED_KEY_GEN",
+   "CKM_SEED_MAC",
+   "CKM_SEED_MAC_GENERAL",
+   "CKM_SHA1_KEY_DERIVATION",
+   "CKM_SHA1_RSA_PKCS",
+   "CKM_SHA1_RSA_PKCS_PSS",
+   "CKM_SHA1_RSA_X9_31",
+   "CKM_SHA224",
+   "CKM_SHA224_HMAC",
+   "CKM_SHA224_HMAC_GENERAL",
+   "CKM_SHA224_KEY_DERIVATION",
+   "CKM_SHA224_KEY_GEN",
+   "CKM_SHA224_RSA_PKCS",
+   "CKM_SHA224_RSA_PKCS_PSS",
+   "CKM_SHA256",
+   "CKM_SHA256_HMAC",
+   "CKM_SHA256_HMAC_GENERAL",
+   "CKM_SHA256_KEY_DERIVATION",
+   "CKM_SHA256_KEY_GEN",
+   "CKM_SHA256_RSA_PKCS",
+   "CKM_SHA256_RSA_PKCS_PSS",
+   "CKM_SHA384",
+   "CKM_SHA384_HMAC",
+   "CKM_SHA384_HMAC_GENERAL",
+   "CKM_SHA384_KEY_DERIVATION",
+   "CKM_SHA384_KEY_GEN",
+   "CKM_SHA384_RSA_PKCS",
+   "CKM_SHA384_RSA_PKCS_PSS",
+   "CKM_SHA3_224",
+   "CKM_SHA3_224_HMAC",
+   "CKM_SHA3_224_HMAC_GENERAL",
+   "CKM_SHA3_224_KEY_DERIVATION",
+   "CKM_SHA3_224_KEY_DERIVE",
+   "CKM_SHA3_224_KEY_GEN",
+   "CKM_SHA3_224_RSA_PKCS",
+   "CKM_SHA3_224_RSA_PKCS_PSS",
+   "CKM_SHA3_256",
+   "CKM_SHA3_256_HMAC",
+   "CKM_SHA3_256_HMAC_GENERAL",
+   "CKM_SHA3_256_KEY_DERIVATION",
+   "CKM_SHA3_256_KEY_DERIVE",
+   "CKM_SHA3_256_KEY_GEN",
+   "CKM_SHA3_256_RSA_PKCS",
+   "CKM_SHA3_256_RSA_PKCS_PSS",
+   "CKM_SHA3_384",
+   "CKM_SHA3_384_HMAC",
+   "CKM_SHA3_384_HMAC_GENERAL",
+   "CKM_SHA3_384_KEY_DERIVATION",
+   "CKM_SHA3_384_KEY_DERIVE",
+   "CKM_SHA3_384_KEY_GEN",
+   "CKM_SHA3_384_RSA_PKCS",
+   "CKM_SHA3_384_RSA_PKCS_PSS",
+   "CKM_SHA3_512",
+   "CKM_SHA3_512_HMAC",
+   "CKM_SHA3_512_HMAC_GENERAL",
+   "CKM_SHA3_512_KEY_DERIVATION",
+   "CKM_SHA3_512_KEY_DERIVE",
+   "CKM_SHA3_512_KEY_GEN",
+   "CKM_SHA3_512_RSA_PKCS",
+   "CKM_SHA3_512_RSA_PKCS_PSS",
+   "CKM_SHA512",
+   "CKM_SHA512_224",
+   "CKM_SHA512_224_HMAC",
+   "CKM_SHA512_224_HMAC_GENERAL",
+   "CKM_SHA512_224_KEY_DERIVATION",
+   "CKM_SHA512_224_KEY_GEN",
+   "CKM_SHA512_256",
+   "CKM_SHA512_256_HMAC",
+   "CKM_SHA512_256_HMAC_GENERAL",
+   "CKM_SHA512_256_KEY_DERIVATION",
+   "CKM_SHA512_256_KEY_GEN",
+   "CKM_SHA512_HMAC",
+   "CKM_SHA512_HMAC_GENERAL",
+   "CKM_SHA512_KEY_DERIVATION",
+   "CKM_SHA512_KEY_GEN",
+   "CKM_SHA512_RSA_PKCS",
+   "CKM_SHA512_RSA_PKCS_PSS",
+   "CKM_SHA512_T",
+   "CKM_SHA512_T_HMAC",
+   "CKM_SHA512_T_HMAC_GENERAL",
+   "CKM_SHA512_T_KEY_DERIVATION",
+   "CKM_SHA512_T_KEY_GEN",
+   "CKM_SHAKE_128_KEY_DERIVATION",
+   "CKM_SHAKE_128_KEY_DERIVE",
+   "CKM_SHAKE_256_KEY_DERIVATION",
+   "CKM_SHAKE_256_KEY_DERIVE",
+   "CKM_SHA_1",
+   "CKM_SHA_1_HMAC",
+   "CKM_SHA_1_HMAC_GENERAL",
+   "CKM_SHA_1_KEY_GEN",
+   "CKM_SKIPJACK_CBC64",
+   "CKM_SKIPJACK_CFB16",
+   "CKM_SKIPJACK_CFB32",
+   "CKM_SKIPJACK_CFB64",
+   "CKM_SKIPJACK_CFB8",
+   "CKM_SKIPJACK_ECB64",
+   "CKM_SKIPJACK_KEY_GEN",
+   "CKM_SKIPJACK_OFB64",
+   "CKM_SKIPJACK_PRIVATE_WRAP",
+   "CKM_SKIPJACK_RELAYX",
+   "CKM_SKIPJACK_WRAP",
+   "CKM_SLH_DSA",
+   "CKM_SLH_DSA_KEY_PAIR_GEN",
+   "CKM_SP800_108_COUNTER_KDF",
+   "CKM_SP800_108_DOUBLE_PIPELINE_KDF",
+   "CKM_SP800_108_FEEDBACK_KDF",
+   "CKM_SSL3_KEY_AND_MAC_DERIVE",
+   "CKM_SSL3_MASTER_KEY_DERIVE",
+   "CKM_SSL3_MASTER_KEY_DERIVE_DH",
+   "CKM_SSL3_MD5_MAC",
+   "CKM_SSL3_PRE_MASTER_KEY_GEN",
+   "CKM_SSL3_SHA1_MAC",
+   "CKM_TLS10_MAC_CLIENT",
+   "CKM_TLS10_MAC_SERVER",
+   "CKM_TLS12_EXTENDED_MASTER_KEY_DERIVE",
+   "CKM_TLS12_EXTENDED_MASTER_KEY_DERIVE_DH",
+   "CKM_TLS12_KDF",
+   "CKM_TLS12_KEY_AND_MAC_DERIVE",
+   "CKM_TLS12_KEY_SAFE_DERIVE",
+   "CKM_TLS12_MAC",
+   "CKM_TLS12_MASTER_KEY_DERIVE",
+   "CKM_TLS12_MASTER_KEY_DERIVE_DH",
+   "CKM_TLS_KDF",
+   "CKM_TLS_KEY_AND_MAC_DERIVE",
+   "CKM_TLS_MAC",
+   "CKM_TLS_MASTER_KEY_DERIVE",
+   "CKM_TLS_MASTER_KEY_DERIVE_DH",
+   "CKM_TLS_PRE_MASTER_KEY_GEN",
+   "CKM_TLS_PRF",
+   "CKM_TWOFISH_CBC",
+   "CKM_TWOFISH_CBC_PAD",
+   "CKM_TWOFISH_KEY_GEN",
+   "CKM_WTLS_CLIENT_KEY_AND_MAC_DERIVE",
+   "CKM_WTLS_MASTER_KEY_DERIVE",
+   "CKM_WTLS_MASTER_KEY_DERIVE_DH_ECC",
+   "CKM_WTLS_PRE_MASTER_KEY_GEN",
+   "CKM_WTLS_PRF",
+   "CKM_WTLS_SERVER_KEY_AND_MAC_DERIVE",
+   "CKM_X2RATCHET_DECRYPT",
+   "CKM_X2RATCHET_ENCRYPT",
+   "CKM_X2RATCHET_INITIALIZE",
+   "CKM_X2RATCHET_RESPOND",
+   "CKM_X3DH_INITIALIZE",
+   "CKM_X3DH_RESPOND",
+   "CKM_X9_42_DH_DERIVE",
+   "CKM_X9_42_DH_HYBRID_DERIVE",
+   "CKM_X9_42_DH_KEY_PAIR_GEN",
+   "CKM_X9_42_DH_PARAMETER_GEN",
+   "CKM_X9_42_MQV_DERIVE",
+   "CKM_XEDDSA",
+   "CKM_XMSS",
+   "CKM_XMSSMT",
+   "CKM_XMSSMT_KEY_PAIR_GEN",
+   "CKM_XMSS_KEY_PAIR_GEN",
+   "CKM_XOR_BASE_AND_DATA"
+  ],
+  "CKO": [
+   "CKO_CERTIFICATE",
+   "CKO_DATA",
+   "CKO_DOMAIN_PARAMETERS",
+   "CKO_HW_FEATURE",
+   "CKO_MECHANISM",
+   "CKO_OTP_KEY",
+   "CKO_PRIVATE_KEY",
+   "CKO_PROFILE",
+   "CKO_PUBLIC_KEY",
+   "CKO_SECRET_KEY",
+   "CKO_TRUST",
+   "CKO_VALIDATION"
+  ],
+  "CKR": [
+   "CKR_ACTION_PROHIBITED",
+   "CKR_AEAD_DECRYPT_FAILED",
+   "CKR_ARGUMENTS_BAD",
+   "CKR_ATTRIBUTE_READ_ONLY",
+   "CKR_ATTRIBUTE_SENSITIVE",
+   "CKR_ATTRIBUTE_TYPE_INVALID",
+   "CKR_ATTRIBUTE_VALUE_INVALID",
+   "CKR_BUFFER_TOO_SMALL",
+   "CKR_CANCEL",
+   "CKR_CANT_LOCK",
+   "CKR_CRYPTOKI_ALREADY_INITIALIZED",
+   "CKR_CRYPTOKI_NOT_INITIALIZED",
+   "CKR_CURVE_NOT_SUPPORTED",
+   "CKR_DATA_INVALID",
+   "CKR_DATA_LEN_RANGE",
+   "CKR_DEVICE_ERROR",
+   "CKR_DEVICE_MEMORY",
+   "CKR_DEVICE_REMOVED",
+   "CKR_DOMAIN_PARAMS_INVALID",
+   "CKR_ENCRYPTED_DATA_INVALID",
+   "CKR_ENCRYPTED_DATA_LEN_RANGE",
+   "CKR_EXCEEDED_MAX_ITERATIONS",
+   "CKR_FIPS_SELF_TEST_FAILED",
+   "CKR_FUNCTION_CANCELED",
+   "CKR_FUNCTION_FAILED",
+   "CKR_FUNCTION_NOT_PARALLEL",
+   "CKR_FUNCTION_NOT_SUPPORTED",
+   "CKR_FUNCTION_REJECTED",
+   "CKR_GENERAL_ERROR",
+   "CKR_HOST_MEMORY",
+   "CKR_INFORMATION_SENSITIVE",
+   "CKR_KEY_CHANGED",
+   "CKR_KEY_EXHAUSTED",
+   "CKR_KEY_FUNCTION_NOT_PERMITTED",
+   "CKR_KEY_HANDLE_INVALID",
+   "CKR_KEY_INDIGESTIBLE",
+   "CKR_KEY_NEEDED",
+   "CKR_KEY_NOT_NEEDED",
+   "CKR_KEY_NOT_WRAPPABLE",
+   "CKR_KEY_SIZE_RANGE",
+   "CKR_KEY_TYPE_INCONSISTENT",
+   "CKR_KEY_UNEXTRACTABLE",
+   "CKR_LIBRARY_LOAD_FAILED",
+   "CKR_MECHANISM_INVALID",
+   "CKR_MECHANISM_PARAM_INVALID",
+   "CKR_MUTEX_BAD",
+   "CKR_MUTEX_NOT_LOCKED",
+   "CKR_NEED_TO_CREATE_THREADS",
+   "CKR_NEW_PIN_MODE",
+   "CKR_NEXT_OTP",
+   "CKR_NO_EVENT",
+   "CKR_OBJECT_HANDLE_INVALID",
+   "CKR_OK",
+   "CKR_OPERATION_ACTIVE",
+   "CKR_OPERATION_CANCEL_FAILED",
+   "CKR_OPERATION_NOT_INITIALIZED",
+   "CKR_OPERATION_NOT_VALIDATED",
+   "CKR_PARAMETER_SET_NOT_SUPPORTED",
+   "CKR_PENDING",
+   "CKR_PIN_EXPIRED",
+   "CKR_PIN_INCORRECT",
+   "CKR_PIN_INVALID",
+   "CKR_PIN_LEN_RANGE",
+   "CKR_PIN_LOCKED",
+   "CKR_PIN_TOO_WEAK",
+   "CKR_PUBLIC_KEY_INVALID",
+   "CKR_RANDOM_NO_RNG",
+   "CKR_RANDOM_SEED_NOT_SUPPORTED",
+   "CKR_SAVED_STATE_INVALID",
+   "CKR_SEED_RANDOM_REQUIRED",
+   "CKR_SESSION_ASYNC_NOT_SUPPORTED",
+   "CKR_SESSION_CLOSED",
+   "CKR_SESSION_COUNT",
+   "CKR_SESSION_EXISTS",
+   "CKR_SESSION_HANDLE_INVALID",
+   "CKR_SESSION_PARALLEL_NOT_SUPPORTED",
+   "CKR_SESSION_READ_ONLY",
+   "CKR_SESSION_READ_ONLY_EXISTS",
+   "CKR_SESSION_READ_WRITE_SO_EXISTS",
+   "CKR_SIGNATURE_INVALID",
+   "CKR_SIGNATURE_LEN_RANGE",
+   "CKR_SLOT_ID_INVALID",
+   "CKR_STATE_UNSAVEABLE",
+   "CKR_TEMPLATE_INCOMPLETE",
+   "CKR_TEMPLATE_INCONSISTENT",
+   "CKR_TOKEN_NOT_INITIALIZED",
+   "CKR_TOKEN_NOT_PRESENT",
+   "CKR_TOKEN_NOT_RECOGNIZED",
+   "CKR_TOKEN_RESOURCE_EXCEEDED",
+   "CKR_TOKEN_WRITE_PROTECTED",
+   "CKR_UNWRAPPING_KEY_HANDLE_INVALID",
+   "CKR_UNWRAPPING_KEY_SIZE_RANGE",
+   "CKR_UNWRAPPING_KEY_TYPE_INCONSISTENT",
+   "CKR_USER_ALREADY_LOGGED_IN",
+   "CKR_USER_ANOTHER_ALREADY_LOGGED_IN",
+   "CKR_USER_NOT_LOGGED_IN",
+   "CKR_USER_PIN_NOT_INITIALIZED",
+   "CKR_USER_TOO_MANY_TYPES",
+   "CKR_USER_TYPE_INVALID",
+   "CKR_WRAPPED_KEY_INVALID",
+   "CKR_WRAPPED_KEY_LEN_RANGE",
+   "CKR_WRAPPING_KEY_HANDLE_INVALID",
+   "CKR_WRAPPING_KEY_SIZE_RANGE",
+   "CKR_WRAPPING_KEY_TYPE_INCONSISTENT"
+  ],
+  "CKS": [
+   "CKS_LAST_VALIDATION_OK",
+   "CKS_RO_PUBLIC_SESSION",
+   "CKS_RO_USER_FUNCTIONS",
+   "CKS_RW_PUBLIC_SESSION",
+   "CKS_RW_SO_FUNCTIONS",
+   "CKS_RW_USER_FUNCTIONS"
+  ],
+  "CKU": [
+   "CKU_CONTEXT_SPECIFIC",
+   "CKU_SO",
+   "CKU_USER"
+  ],
+  "CKZ": [
+   "CKZ_DATA_SPECIFIED",
+   "CKZ_SALT_SPECIFIED"
+  ]
+ },
+ "error_codes": {
+  "-1": "Load",
+  "-2": "Unkown PKCS#11 type",
+  "-3": "Unknown format",
+  "-4": "C_GetFunctionList() not found"
+ },
+ "functions": {},
+ "objects": {
+  "MechanismAESGENERATEKEY": "Mechanism",
+  "MechanismECGENERATEKEYPAIR": "Mechanism",
+  "MechanismRSAGENERATEKEYPAIR": "Mechanism",
+  "MechanismRSAPKCS1": "Mechanism",
+  "MechanismSHA1": "Mechanism"
+ }
+}
