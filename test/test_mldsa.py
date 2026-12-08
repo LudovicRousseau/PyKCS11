@@ -3,12 +3,11 @@
 # pylint: disable=missing-function-docstring
 
 import ctypes
-import gc
 import unittest
 
 from PyKCS11 import PyKCS11
 
-from .fake_pkcs11.build import build_fake_module
+from .cases import FakeModuleTestCase, TokenTestCase
 
 try:
     from cryptography.exceptions import InvalidSignature
@@ -80,23 +79,8 @@ class TestSignContextMechanisms(unittest.TestCase):
         self.assertEqual(cm.exception.value, PyKCS11.CKR_ARGUMENTS_BAD)
 
 
-class TestSignContextFake(unittest.TestCase):
+class TestSignContextFake(FakeModuleTestCase):
     """parameters as received by the module, checked with the fake module"""
-
-    def setUp(self):
-        path = build_fake_module("default")
-        if path is None:
-            self.skipTest("the fake PKCS#11 module cannot be built here")
-        self.dll = ctypes.CDLL(path)
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load(path)
-        self.session = self.pkcs11.openSession(1, PyKCS11.CKF_SERIAL_SESSION)
-
-    def tearDown(self):
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
 
     def last_sign_init(self):
         mechanism = ctypes.c_ulong()
@@ -178,48 +162,18 @@ class TestSignContextFake(unittest.TestCase):
         self.assertEqual(context, b"c")
 
 
-class TestMLDSA(unittest.TestCase):
+class TestMLDSA(TokenTestCase):
     """ML-DSA on the token (PQC module only)"""
 
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        mechanisms = self.pkcs11.getMechanismList(slot)
-        for m in ("CKM_ML_DSA_KEY_PAIR_GEN", "CKM_ML_DSA"):
-            if m not in mechanisms:
-                # tearDown() is not called when setUp() skips: unload here
-                del self.pkcs11
-                gc.collect()
-                self.skipTest(f"{m} is not supported by the token")
-        self.session = self.pkcs11.openSession(
-            slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
+    required_mechanisms = ("CKM_ML_DSA_KEY_PAIR_GEN", "CKM_ML_DSA")
 
     def keypair(self, param_set):
-        return self.session.generateKeyPair(
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_DSA),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE),
-                (PyKCS11.CKA_PARAMETER_SET, param_set),
-            ],
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_DSA),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
-            ],
+        return self.pqc_keypair(
+            PyKCS11.CKK_ML_DSA,
+            param_set,
             PyKCS11.MechanismMLDSAGENERATEKEYPAIR,
+            pub=[(PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE)],
+            prv=[(PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE)],
         )
 
     def check_cryptography(self, pub, class_name, signature, context=None):
@@ -286,11 +240,7 @@ class TestMLDSA(unittest.TestCase):
         self.assertTrue(self.session.verify(pub, DATA, signature2, mecha))
 
     def test_hash_ml_dsa(self):
-        mechanisms = self.pkcs11.getMechanismList(
-            self.pkcs11.getSlotList(tokenPresent=True)[0]
-        )
-        if "CKM_HASH_ML_DSA" not in mechanisms:
-            self.skipTest("CKM_HASH_ML_DSA is not supported by the token")
+        self.require_mechanisms("CKM_HASH_ML_DSA")
         pub, prv = self.keypair(PyKCS11.CKP_ML_DSA_65)
         mecha = PyKCS11.HASH_ML_DSA_Mechanism(PyKCS11.CKM_SHA256, contextData=b"c")
         digest = bytes(self.session.digest(DATA, PyKCS11.Mechanism(PyKCS11.CKM_SHA256)))

@@ -10,8 +10,8 @@ import unittest
 
 from PyKCS11 import PyKCS11
 
+from .ck_structs import CK_INTERFACE, CK_VERSION
 from .fake_pkcs11.build import build_fake_module
-from .softhsm_pqc_probe import CK_INTERFACE, CK_VERSION
 
 
 def module_interface_version(libname):

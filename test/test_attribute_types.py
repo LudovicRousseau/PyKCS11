@@ -3,11 +3,12 @@
 # pylint: disable=missing-function-docstring
 
 import ctypes
-import gc
-import struct
 import unittest
 
 from PyKCS11 import PyKCS11
+
+from .cases import TokenTestCase
+from .ck_structs import CK_ATTRIBUTE, ck_ulong
 
 # PKCS#11 3.x attributes that stay binary on purpose: byte arrays, CK_ULONG
 # arrays, CK_VERSION and UTF-8 strings (strings may get typed later).
@@ -38,18 +39,6 @@ BINARY_ATTRIBUTES = (
     "CKA_SEED",
     "CKA_ALLOWED_MECHANISMS",
 )
-
-
-def ck_ulong(value):
-    return struct.pack("=L" if ctypes.sizeof(ctypes.c_ulong) == 4 else "=Q", value)
-
-
-class CK_ATTRIBUTE(ctypes.Structure):  # pylint: disable=too-few-public-methods
-    _fields_ = [
-        ("type", ctypes.c_ulong),
-        ("pValue", ctypes.c_void_p),
-        ("ulValueLen", ctypes.c_ulong),
-    ]
 
 
 def v3_attribute_names():
@@ -207,48 +196,14 @@ class TestAttributeTypes(unittest.TestCase):
         self.assertEqual(bytes(t[3].GetBin()), b"\x01\x02")
 
 
-class TestAttributeTypesToken(unittest.TestCase):
+class TestAttributeTypesToken(TokenTestCase):
     """PKCS#11 3.x attributes on the token (PQC module only)"""
 
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        mechanisms = self.pkcs11.getMechanismList(self.slot)
-        for m in ("CKM_ML_DSA_KEY_PAIR_GEN", "CKM_ML_KEM_KEY_PAIR_GEN"):
-            if m not in mechanisms:
-                # tearDown() is not called when setUp() skips: unload here
-                del self.pkcs11
-                gc.collect()
-                self.skipTest(f"{m} is not supported by the token")
-        self.session = self.pkcs11.openSession(
-            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
+    required_mechanisms = ("CKM_ML_DSA_KEY_PAIR_GEN", "CKM_ML_KEM_KEY_PAIR_GEN")
 
     def keypair(self, key_type, mechanism, param_set, pub=(), prv=()):
-        pub_template = [
-            (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
-            (PyKCS11.CKA_KEY_TYPE, key_type),
-            (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-            (PyKCS11.CKA_PARAMETER_SET, param_set),
-            *pub,
-        ]
-        prv_template = [
-            (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
-            (PyKCS11.CKA_KEY_TYPE, key_type),
-            (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-            *prv,
-        ]
-        return self.session.generateKeyPair(
-            pub_template, prv_template, PyKCS11.Mechanism(mechanism, None)
+        return self.pqc_keypair(
+            key_type, param_set, PyKCS11.Mechanism(mechanism, None), pub, prv
         )
 
     def test_parameter_set_as_int(self):

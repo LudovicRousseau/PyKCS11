@@ -1,58 +1,28 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
-# pylint: disable=duplicate-code
 
-import gc
 import unittest
 
 from PyKCS11 import PyKCS11
 
+from .cases import TokenTestCase
+
 DATA = b"PyKCS11 SLH-DSA test"
 
 
-class TestSLHDSA(unittest.TestCase):
+class TestSLHDSA(TokenTestCase):
     """SLH-DSA on the token (PQC module only)"""
 
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        mechanisms = self.pkcs11.getMechanismList(slot)
-        for m in ("CKM_SLH_DSA_KEY_PAIR_GEN", "CKM_SLH_DSA"):
-            if m not in mechanisms:
-                # tearDown() is not called when setUp() skips: unload here
-                del self.pkcs11
-                gc.collect()
-                self.skipTest(f"{m} is not supported by the token")
-        self.session = self.pkcs11.openSession(
-            slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
+    required_mechanisms = ("CKM_SLH_DSA_KEY_PAIR_GEN", "CKM_SLH_DSA")
 
     def keypair(self, param_set):
-        return self.session.generateKeyPair(
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_SLH_DSA),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE),
-                (PyKCS11.CKA_PARAMETER_SET, param_set),
-            ],
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_SLH_DSA),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
-            ],
+        return self.pqc_keypair(
+            PyKCS11.CKK_SLH_DSA,
+            param_set,
             PyKCS11.MechanismSLHDSAGENERATEKEYPAIR,
+            pub=[(PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE)],
+            prv=[(PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE)],
         )
 
     def test_sign_verify_no_parameter(self):

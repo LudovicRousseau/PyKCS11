@@ -8,7 +8,7 @@ import unittest
 
 from PyKCS11 import PyKCS11
 
-from .fake_pkcs11.build import build_fake_module
+from .cases import FakeModuleTestCase, handle
 
 FAKE_UNWRAPPED_KEY = 0x103
 FAKE_VALIDATION_FLAGS = 0x5
@@ -58,38 +58,7 @@ class FAKE_LAST_CALL(ctypes.Structure):
         return list(self.attr_types[: self.attr_count])
 
 
-def handle(value):
-    h = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
-    h.assign(value)
-    return h
-
-
-class FakeBase(unittest.TestCase):
-    variant = "default"
-
-    def setUp(self):
-        path = build_fake_module(self.variant)
-        if path is None:
-            self.skipTest("the fake PKCS#11 module cannot be built here")
-        self.dll = ctypes.CDLL(path)
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load(path)
-        self.session = self.pkcs11.openSession(1, PyKCS11.CKF_SERIAL_SESSION)
-
-    def tearDown(self):
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
-
-    def counters(self):
-        calls_240 = ctypes.c_ulong()
-        calls_32 = ctypes.c_ulong()
-        self.dll.fake_pkcs11_get_counters(
-            ctypes.byref(calls_240), ctypes.byref(calls_32)
-        )
-        return calls_240.value, calls_32.value
-
+class FakeBase(FakeModuleTestCase):
     def last_call(self):
         last = FAKE_LAST_CALL()
         self.dll.fake_pkcs11_last_call(ctypes.byref(last))

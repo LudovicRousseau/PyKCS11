@@ -15,8 +15,14 @@ PQC feature is missing, so a CI job cannot silently run without PQC.
 
 import ctypes
 import os
-import struct
 import sys
+
+# shared with the tests; this script runs from its directory
+from ck_structs import (  # pylint: disable=import-error
+    CK_INTERFACE,
+    CK_VERSION,
+    ck_ulong,
+)
 
 import PyKCS11
 
@@ -30,31 +36,9 @@ REQUIRED_MECHANISMS = (
     "CKM_SLH_DSA",
 )
 
-
-class CK_VERSION(ctypes.Structure):  # pylint: disable=too-few-public-methods
-    """CK_VERSION"""
-
-    _fields_ = [("major", ctypes.c_ubyte), ("minor", ctypes.c_ubyte)]
-
-
-class CK_INTERFACE(ctypes.Structure):  # pylint: disable=too-few-public-methods
-    """CK_INTERFACE"""
-
-    _fields_ = [
-        ("pInterfaceName", ctypes.c_char_p),
-        ("pFunctionList", ctypes.c_void_p),
-        ("flags", ctypes.c_ulong),
-    ]
-
-
 # CKA_ENCAPSULATE and CKA_DECAPSULATE are not yet in Session.isBool(), so pass
 # the CK_BBOOL as one byte
 CK_BBOOL_TRUE = b"\x01"
-
-
-def ck_ulong(value):
-    """pack a CK_ULONG in native byte order"""
-    return struct.pack("=L" if ctypes.sizeof(ctypes.c_ulong) == 4 else "=Q", value)
 
 
 class Probe:

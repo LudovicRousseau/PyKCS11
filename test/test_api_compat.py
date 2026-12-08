@@ -12,6 +12,7 @@ changing a default, adding a required parameter, or changing a constant
 value fails the test.
 """
 
+import ctypes
 import json
 import os
 import unittest
@@ -90,10 +91,14 @@ class TestApiCompat(unittest.TestCase):
         self.assertEqual(problems, [])
 
     def test_constants(self):
+        # the snapshot was taken where CK_ULONG has 64 bits: a value such
+        # as CK_UNAVAILABLE_INFORMATION (~0UL) has fewer bits where
+        # CK_ULONG has 32 bits (Windows), so compare values as CK_ULONG
+        mask = (1 << (8 * ctypes.sizeof(ctypes.c_ulong))) - 1
         problems = []
         for name, old_value in self.old["constants"].items():
             new_value = self.new["constants"].get(name)
-            if new_value != old_value:
+            if new_value is None or new_value & mask != old_value & mask:
                 problems.append(f"{name}: was {old_value}, now {new_value}")
         self.assertEqual(problems, [])
 

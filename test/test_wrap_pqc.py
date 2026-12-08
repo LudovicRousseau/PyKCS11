@@ -2,10 +2,11 @@
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
 
-import gc
 import unittest
 
 from PyKCS11 import PyKCS11
+
+from .cases import TokenTestCase
 
 DATA = b"PyKCS11 PQC key wrap test"
 
@@ -21,30 +22,11 @@ SECRET_TEMPLATE = [
 ]
 
 
-class TestWrapPQC(unittest.TestCase):
+class TestWrapPQC(TokenTestCase):
     """wrap and unwrap PQC private keys with the 2.40 C_WrapKey/C_UnwrapKey"""
 
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        self.mechanisms = self.pkcs11.getMechanismList(self.slot)
-        self.session = self.pkcs11.openSession(
-            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
-
     def require(self, *mechanisms):
-        for m in ("CKM_AES_KEY_GEN", "CKM_AES_KEY_WRAP_PAD") + mechanisms:
-            if m not in self.mechanisms:
-                self.skipTest(f"{m} is not supported by the token")
+        self.require_mechanisms("CKM_AES_KEY_GEN", "CKM_AES_KEY_WRAP_PAD", *mechanisms)
 
     def kek(self):
         return self.session.generateKey(
@@ -58,21 +40,15 @@ class TestWrapPQC(unittest.TestCase):
             ]
         )
 
-    def keypair(
+    def keypair(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self, key_type, param_set, mecha, pub_usage, prv_usage, extractable=True
     ):
-        return self.session.generateKeyPair(
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
-                (PyKCS11.CKA_KEY_TYPE, key_type),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (pub_usage, PyKCS11.CK_TRUE),
-                (PyKCS11.CKA_PARAMETER_SET, param_set),
-            ],
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
-                (PyKCS11.CKA_KEY_TYPE, key_type),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
+        return self.pqc_keypair(
+            key_type,
+            param_set,
+            mecha,
+            pub=[(pub_usage, PyKCS11.CK_TRUE)],
+            prv=[
                 (PyKCS11.CKA_SENSITIVE, PyKCS11.CK_TRUE),
                 (
                     PyKCS11.CKA_EXTRACTABLE,
@@ -80,7 +56,6 @@ class TestWrapPQC(unittest.TestCase):
                 ),
                 (prv_usage, PyKCS11.CK_TRUE),
             ],
-            mecha,
         )
 
     def wrap_unwrap(self, prv, key_type, usage):

@@ -3,13 +3,17 @@
 # pylint: disable=missing-function-docstring
 
 import ctypes
-import gc
-import struct
 import unittest
 
 from PyKCS11 import PyKCS11
 
-from .fake_pkcs11.build import build_fake_module
+from .cases import (
+    ALLOWED_MECHANISMS_BROKEN,
+    ALLOWED_MECHANISMS_REASON,
+    FakeModuleTestCase,
+    TokenTestCase,
+)
+from .ck_structs import ck_ulong
 from .test_stateful_signatures import (
     LMOTS_SHA256_N32_W4,
     LMOTS_SHA256_N32_W8,
@@ -21,12 +25,6 @@ from .test_stateful_signatures import (
     xmss_private_template,
     xmss_public_template,
 )
-
-
-def ck_ulong(*values):
-    """native CK_ULONG (array) bytes"""
-    return struct.pack(f"{len(values)}L", *values)
-
 
 ULONG_SIZE = ctypes.sizeof(ctypes.c_ulong)
 
@@ -173,22 +171,8 @@ class TestUnpack(unittest.TestCase):
                 )
 
 
-class TestUnpackFake(unittest.TestCase):
+class TestUnpackFake(FakeModuleTestCase):
     """values read through the fake module, then unpacked"""
-
-    def setUp(self):
-        path = build_fake_module("default")
-        if path is None:
-            self.skipTest("the fake PKCS#11 module cannot be built here")
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load(path)
-        self.session = self.pkcs11.openSession(1, PyKCS11.CKF_SERIAL_SESSION)
-
-    def tearDown(self):
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
 
     def unpack_read(self, key, attrs):
         values = self.session.getAttributeValue(key, attrs)
@@ -235,25 +219,10 @@ class TestUnpackFake(unittest.TestCase):
         )
 
 
-class TestUnpackToken(unittest.TestCase):
+class TestUnpackToken(TokenTestCase):
     """CKA_ALLOWED_MECHANISMS read from the token, then unpacked"""
 
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        self.session = self.pkcs11.openSession(
-            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
-
+    @unittest.skipIf(ALLOWED_MECHANISMS_BROKEN, ALLOWED_MECHANISMS_REASON)
     def test_allowed_mechanisms(self):
         allowed = [PyKCS11.CKM_AES_CBC_PAD, PyKCS11.CKM_AES_KEY_WRAP_PAD]
         try:

@@ -2,13 +2,14 @@
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
 
-import gc
 import os
 import subprocess
 import sys
 import unittest
 
 from PyKCS11 import PyKCS11
+
+from .cases import ALLOWED_MECHANISMS_BROKEN, ALLOWED_MECHANISMS_REASON, TokenTestCase
 
 DUMPIT = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "samples", "dumpit.py"
@@ -17,27 +18,17 @@ LABEL = "test_dumpit"
 ALLOWED = [PyKCS11.CKM_AES_CBC_PAD, PyKCS11.CKM_AES_KEY_WRAP_PAD]
 
 
-class TestDumpit(unittest.TestCase):
+class TestDumpit(TokenTestCase):
     """samples/dumpit.py on token objects created for the test"""
 
     def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        self.session = self.pkcs11.openSession(
-            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
+        super().setUp()
         # objects left by an interrupted run
         self.destroy_objects()
 
     def tearDown(self):
         self.destroy_objects()
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
+        super().tearDown()
 
     def destroy_objects(self):
         for obj in self.session.findObjects([(PyKCS11.CKA_LABEL, LABEL)]):
@@ -67,23 +58,14 @@ class TestDumpit(unittest.TestCase):
             raise
 
     def create_mldsa_key_pair(self):
-        self.session.generateKeyPair(
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_DSA),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_TRUE),
-                (PyKCS11.CKA_LABEL, LABEL),
-                (PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE),
-                (PyKCS11.CKA_PARAMETER_SET, PyKCS11.CKP_ML_DSA_65),
-            ],
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_DSA),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_TRUE),
-                (PyKCS11.CKA_LABEL, LABEL),
-                (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
-            ],
+        label = [(PyKCS11.CKA_LABEL, LABEL)]
+        self.pqc_keypair(
+            PyKCS11.CKK_ML_DSA,
+            PyKCS11.CKP_ML_DSA_65,
             PyKCS11.MechanismMLDSAGENERATEKEYPAIR,
+            pub=[*label, (PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE)],
+            prv=[*label, (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE)],
+            token=True,
         )
 
     def dumpit(self):
@@ -109,6 +91,7 @@ class TestDumpit(unittest.TestCase):
     def our_objects(self, output):
         return [o for o in self.objects(output) if f"CKA_LABEL: {LABEL}" in o]
 
+    @unittest.skipIf(ALLOWED_MECHANISMS_BROKEN, ALLOWED_MECHANISMS_REASON)
     def test_allowed_mechanisms(self):
         self.create_aes_key()
         (key,) = self.our_objects(self.dumpit())
@@ -121,8 +104,7 @@ class TestDumpit(unittest.TestCase):
         self.assertIn("CKA_VALUE_LEN: 32", key)
 
     def test_parameter_set(self):
-        if "CKM_ML_DSA_KEY_PAIR_GEN" not in self.pkcs11.getMechanismList(self.slot):
-            self.skipTest("CKM_ML_DSA_KEY_PAIR_GEN is not supported by the token")
+        self.require_mechanisms("CKM_ML_DSA_KEY_PAIR_GEN")
         self.create_mldsa_key_pair()
         keys = self.our_objects(self.dumpit())
         self.assertEqual(len(keys), 2)

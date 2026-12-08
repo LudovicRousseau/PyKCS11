@@ -3,12 +3,11 @@
 # pylint: disable=missing-function-docstring
 
 import ctypes
-import gc
 import unittest
 
 from PyKCS11 import PyKCS11
 
-from .fake_pkcs11.build import build_fake_module
+from .cases import FakeModuleTestCase, TokenTestCase, handle
 
 try:
     from cryptography.hazmat.primitives.asymmetric import mlkem
@@ -36,12 +35,6 @@ FAKE_ENCAPSULATED_KEY = 0x101
 FAKE_DECAPSULATED_KEY = 0x102
 
 
-def handle(value):
-    h = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
-    h.assign(value)
-    return h
-
-
 class TestKEMMechanisms(unittest.TestCase):
     """mechanism objects, no PKCS#11 module needed"""
 
@@ -54,34 +47,7 @@ class TestKEMMechanisms(unittest.TestCase):
         self.assertEqual(native.ulParameterLen, 0)
 
 
-class FakeKEMBase(unittest.TestCase):
-    variant = "default"
-
-    def setUp(self):
-        path = build_fake_module(self.variant)
-        if path is None:
-            self.skipTest("the fake PKCS#11 module cannot be built here")
-        self.dll = ctypes.CDLL(path)
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load(path)
-        self.session = self.pkcs11.openSession(1, PyKCS11.CKF_SERIAL_SESSION)
-
-    def tearDown(self):
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
-
-    def counters(self):
-        calls_240 = ctypes.c_ulong()
-        calls_32 = ctypes.c_ulong()
-        self.dll.fake_pkcs11_get_counters(
-            ctypes.byref(calls_240), ctypes.byref(calls_32)
-        )
-        return calls_240.value, calls_32.value
-
-
-class TestKEMFake(FakeKEMBase):
+class TestKEMFake(FakeModuleTestCase):
     """arguments as received by the module, checked with the fake module"""
 
     def last_kem(self):
@@ -155,7 +121,7 @@ class TestKEMFake(FakeKEMBase):
         self.assertEqual(self.counters(), (0, 3))
 
 
-class TestKEMFakeOnly240(FakeKEMBase):
+class TestKEMFakeOnly240(FakeModuleTestCase):
     """module without C_GetInterface (PKCS#11 2.40 only)"""
 
     variant = "only_240"
@@ -172,49 +138,21 @@ class TestKEMFakeOnly240(FakeKEMBase):
         self.assertEqual(self.counters(), (0, 0))
 
 
-class TestMLKEM(unittest.TestCase):
+class TestMLKEM(TokenTestCase):
     """ML-KEM on the token"""
 
-    def setUp(self):
-        self.pkcs11 = PyKCS11.PyKCS11Lib()
-        self.pkcs11.load()
-        self.slot = self.pkcs11.getSlotList(tokenPresent=True)[0]
-        self.session = self.pkcs11.openSession(
-            self.slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION
-        )
-        self.session.login("1234")
-
-    def tearDown(self):
-        self.session.logout()
-        self.session.closeSession()
-        del self.session
-        del self.pkcs11
-        gc.collect()
-
     def require_mlkem(self):
-        mechanisms = self.pkcs11.getMechanismList(self.slot)
-        for m in ("CKM_ML_KEM_KEY_PAIR_GEN", "CKM_ML_KEM"):
-            if m not in mechanisms:
-                self.skipTest(f"{m} is not supported by the token")
+        self.require_mechanisms("CKM_ML_KEM_KEY_PAIR_GEN", "CKM_ML_KEM")
         if self.pkcs11.getInterfaceVersion() is None:
             self.skipTest("the module offers no PKCS#11 3.x interface")
 
     def keypair(self, param_set):
-        return self.session.generateKeyPair(
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_KEM),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (PyKCS11.CKA_ENCAPSULATE, PyKCS11.CK_TRUE),
-                (PyKCS11.CKA_PARAMETER_SET, param_set),
-            ],
-            [
-                (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
-                (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_KEM),
-                (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
-                (PyKCS11.CKA_DECAPSULATE, PyKCS11.CK_TRUE),
-            ],
+        return self.pqc_keypair(
+            PyKCS11.CKK_ML_KEM,
+            param_set,
             PyKCS11.MechanismMLKEMGENERATEKEYPAIR,
+            pub=[(PyKCS11.CKA_ENCAPSULATE, PyKCS11.CK_TRUE)],
+            prv=[(PyKCS11.CKA_DECAPSULATE, PyKCS11.CK_TRUE)],
         )
 
     def value(self, key):
