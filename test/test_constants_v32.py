@@ -28,6 +28,21 @@ class TestConstantsV32(unittest.TestCase):
         self.assertEqual(PyKCS11.CKH_HEDGE[2], "CKH_DETERMINISTIC_REQUIRED")
         self.assertEqual(PyKCS11.CKH_HEDGE["CKH_HEDGE_REQUIRED"], 1)
 
+    def test_CKS_reverse_lookup(self):
+        # session states keep their reverse lookup (CK_SESSION_INFO.state2text)
+        self.assertEqual(PyKCS11.CKS[0], "CKS_RO_PUBLIC_SESSION")
+        self.assertEqual(PyKCS11.CKS[1], "CKS_RO_USER_FUNCTIONS")
+        self.assertEqual(PyKCS11.CKS[4], "CKS_RW_SO_FUNCTIONS")
+        # the name entry of the validation flags type stays (compatibility)
+        self.assertEqual(PyKCS11.CKS["CKS_LAST_VALIDATION_OK"], 1)
+        info = PyKCS11.CK_SESSION_INFO()
+        info.state = PyKCS11.CKS_RO_USER_FUNCTIONS
+        self.assertEqual(info.state2text(), "CKS_RO_USER_FUNCTIONS")
+
+    def test_CKS_VALIDATION(self):
+        self.assertEqual(PyKCS11.CKS_VALIDATION[1], "CKS_LAST_VALIDATION_OK")
+        self.assertEqual(PyKCS11.CKS_VALIDATION["CKS_LAST_VALIDATION_OK"], 1)
+
     def test_CKP_names(self):
         self.assertEqual(PyKCS11.CKP_ML_DSA_44, 1)
         self.assertEqual(PyKCS11.CKP_ML_KEM_1024, 3)

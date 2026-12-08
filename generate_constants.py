@@ -30,6 +30,16 @@ CK_INVALID_HANDLE = PyKCS11.LowLevel.CK_INVALID_HANDLE
 # CKH_HEDGE dict instead.
 HEDGE_NAMES = ("CKH_HEDGE_", "CKH_DETERMINISTIC_")
 
+# CKS_ is shared by the session states (CKS_RO_USER_FUNCTIONS...) and the
+# PKCS#11 3.2 session validation flags types (CKS_LAST_VALIDATION_OK). Same
+# rule as for CKH_: CKS_LAST_VALIDATION_OK must not overwrite
+# CKS[CKS_RO_USER_FUNCTIONS] and gets its own CKS_VALIDATION dict.
+VALIDATION_NAMES = ("CKS_LAST_VALIDATION_",)
+
+# names whose reverse entry must not replace one of another name in the
+# same dict
+SECONDARY_NAMES = HEDGE_NAMES + VALIDATION_NAMES
+
 # CKP_ values are not unique across families (profile IDs, PKCS#5 PRFs and
 # the ML-DSA, ML-KEM and SLH-DSA parameter sets all start at 1). Each family
 # gets its own dict. The first matching prefix wins; the profile IDs are
@@ -59,7 +69,7 @@ if __name__ == "__main__":
     print(HEADER)
 
     old_head = ""
-    hardware_values = set()
+    primary_values = set()
     # redefine PKCS#11 constants using well known prefixes
     this = sys.modules[__name__]
     for k, v in PyKCS11.LowLevel.__dict__.items():
@@ -84,6 +94,8 @@ if __name__ == "__main__":
                 print(f"\n# {head} constants")
                 print(f"{head} = {{}}")
                 old_head = head
+                # values of the non-secondary names of this dict
+                primary_values = set()
 
             print(f"{k} = PyKCS11.LowLevel.{k}")
 
@@ -93,10 +105,10 @@ if __name__ == "__main__":
 
                 # CKM[CKM_RSA_PKCS] = 'CKM_RSA_PKCS'
                 # (a hedge variant must not overwrite CKH[CKH_CLOCK]...)
-                if not (k.startswith(HEDGE_NAMES) and v in hardware_values):
+                if not (k.startswith(SECONDARY_NAMES) and v in primary_values):
                     print(f'{head}[{k}] = "{k}"')
-                if head == "CKH" and not k.startswith(HEDGE_NAMES):
-                    hardware_values.add(v)
+                if not k.startswith(SECONDARY_NAMES):
+                    primary_values.add(v)
 
                 print()
 
@@ -104,6 +116,12 @@ if __name__ == "__main__":
     print_dict(
         "CKH_HEDGE",
         [k for k in PyKCS11.LowLevel.__dict__ if k.startswith(HEDGE_NAMES)],
+    )
+
+    # PKCS#11 3.2 session validation flags types
+    print_dict(
+        "CKS_VALIDATION",
+        [k for k in PyKCS11.LowLevel.__dict__ if k.startswith(VALIDATION_NAMES)],
     )
 
     # PKCS#11 CKP_ constants, one dict per family
