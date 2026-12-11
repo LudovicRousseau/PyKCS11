@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301 USA.
 # pylint: disable=too-many-lines
 
 import os
+import struct
 import threading
 
 import PyKCS11.LowLevel
@@ -602,6 +603,52 @@ class PyKCS11Lib:
         i.libraryVersion = (info.libraryVersion.major, info.libraryVersion.minor)
         return i
 
+    def getInterfaceVersion(self):
+        """
+        version of the PKCS#11 3.x interface (from C_GetInterface) used
+        for the PKCS#11 3.x functions
+
+        All PKCS#11 2.40 functions always use the function list returned by
+        C_GetFunctionList, whatever this method returns.
+
+        :return: the version as a (major, minor) tuple, or None if the
+          module offers no PKCS#11 3.x interface
+        :rtype: tuple or None
+        """
+        version = PyKCS11.LowLevel.CK_VERSION()
+        rv = self.lib.GetInterfaceVersion(version)
+        if rv == CKR_FUNCTION_NOT_SUPPORTED:
+            return None
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return (version.major, version.minor)
+
+    def getInterfaceList(self):
+        """
+        C_GetInterfaceList
+
+        :return: the interfaces offered by the module, as a list of
+          (name, (major, minor), flags) tuples
+        :rtype: list
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module does not export C_GetInterfaceList (PKCS#11 2.40 module)
+        """
+        names = PyKCS11.LowLevel.ckbytelist()
+        versions = PyKCS11.LowLevel.ckulonglist()
+        flags = PyKCS11.LowLevel.ckulonglist()
+        rv = self.lib.C_GetInterfaceList(names, versions, flags)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+        # names are NUL terminated, one per interface
+        interface_names = bytes(names).split(b"\0")[: len(versions)]
+        interfaces = []
+        for name, version, flag in zip(interface_names, versions, flags):
+            interfaces.append(
+                (name.decode("utf-8", "replace"), (version >> 8, version & 0xFF), flag)
+            )
+        return interfaces
+
     def getSlotList(self, tokenPresent=False):
         """
         C_GetSlotList
@@ -1135,6 +1182,189 @@ class EDDSA_Mechanism:
         return self._mech
 
 
+# FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) limit the context string
+MAX_SIGN_CONTEXT_LENGTH = 255
+
+
+def _signContextData(contextData):
+    """check the length of a ML-DSA / SLH-DSA context string"""
+    if contextData is None:
+        return None
+    data = ckbytelist(contextData)
+    if len(data) > MAX_SIGN_CONTEXT_LENGTH:
+        raise PyKCS11Error(
+            CKR_ARGUMENTS_BAD,
+            f"context of {len(data)} bytes, at most {MAX_SIGN_CONTEXT_LENGTH}",
+        )
+    return data
+
+
+class SIGN_ADDITIONAL_CONTEXT_MechanismBase:
+    """Base class for mechanisms using CK_SIGN_ADDITIONAL_CONTEXT"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: mechanism type, like `CKM_ML_DSA`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+
+        If neither hedgeVariant nor contextData is set the mechanism has no
+        parameter and the token defaults apply (hedged, empty context).
+        """
+        self._mech = PyKCS11.LowLevel.CK_MECHANISM()
+        self._mech.mechanism = mecha
+        self._contextData = _signContextData(contextData)
+
+        if hedgeVariant is not None or self._contextData is not None:
+            self._param = PyKCS11.LowLevel.CK_SIGN_ADDITIONAL_CONTEXT()
+            if hedgeVariant is not None:
+                self._param.hedgeVariant = hedgeVariant
+            if self._contextData:
+                self._param.pContext = self._contextData
+                self._param.ulContextLen = len(self._contextData)
+
+            self._mech.pParameter = self._param
+            self._mech.ulParameterLen = (
+                PyKCS11.LowLevel.CK_SIGN_ADDITIONAL_CONTEXT_LENGTH
+            )
+
+    def to_native(self):
+        """convert mechanism to native format"""
+        return self._mech
+
+
+class ML_DSA_Mechanism(SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_ML_DSA signature mechanism, with optional context and hedging"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha=CKM_ML_DSA, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: `CKM_ML_DSA` (default) or a HashML-DSA mechanism with
+          an implied hash, like `CKM_HASH_ML_DSA_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(mecha, hedgeVariant, contextData)
+
+
+class SLH_DSA_Mechanism(SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_SLH_DSA signature mechanism, with optional context and hedging"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha=CKM_SLH_DSA, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: `CKM_SLH_DSA` (default) or a HashSLH-DSA mechanism
+          with an implied hash, like `CKM_HASH_SLH_DSA_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(mecha, hedgeVariant, contextData)
+
+
+class HASH_SIGN_ADDITIONAL_CONTEXT_MechanismBase:
+    """Base class for mechanisms using CK_HASH_SIGN_ADDITIONAL_CONTEXT"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, mecha, hashAlg, hedgeVariant=None, contextData=None):
+        """
+        :param mecha: mechanism type, like `CKM_HASH_ML_DSA`
+        :param hashAlg: the hash algorithm used to pre-hash the message,
+          like `CKM_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional, default
+          `CKH_HEDGE_PREFERRED`)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        self._contextData = _signContextData(contextData)
+        self._param = PyKCS11.LowLevel.CK_HASH_SIGN_ADDITIONAL_CONTEXT()
+        self._param.hash = hashAlg
+        if hedgeVariant is not None:
+            self._param.hedgeVariant = hedgeVariant
+        if self._contextData:
+            self._param.pContext = self._contextData
+            self._param.ulContextLen = len(self._contextData)
+
+        self._mech = PyKCS11.LowLevel.CK_MECHANISM()
+        self._mech.mechanism = mecha
+        self._mech.pParameter = self._param
+        self._mech.ulParameterLen = (
+            PyKCS11.LowLevel.CK_HASH_SIGN_ADDITIONAL_CONTEXT_LENGTH
+        )
+
+    def to_native(self):
+        """convert mechanism to native format"""
+        return self._mech
+
+
+class HASH_ML_DSA_Mechanism(HASH_SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_HASH_ML_DSA (HashML-DSA) signature mechanism"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, hashAlg, hedgeVariant=None, contextData=None):
+        """
+        :param hashAlg: the hash algorithm used to pre-hash the message,
+          like `CKM_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(CKM_HASH_ML_DSA, hashAlg, hedgeVariant, contextData)
+
+
+class HASH_SLH_DSA_Mechanism(HASH_SIGN_ADDITIONAL_CONTEXT_MechanismBase):
+    """CKM_HASH_SLH_DSA (HashSLH-DSA) signature mechanism"""
+
+    # pylint: disable=too-few-public-methods
+
+    def __init__(self, hashAlg, hedgeVariant=None, contextData=None):
+        """
+        :param hashAlg: the hash algorithm used to pre-hash the message,
+          like `CKM_SHA256`
+        :param hedgeVariant: `CKH_HEDGE_PREFERRED`, `CKH_HEDGE_REQUIRED` or
+          `CKH_DETERMINISTIC_REQUIRED` (optional)
+        :param contextData: context string, at most 255 bytes (optional)
+        """
+        super().__init__(CKM_HASH_SLH_DSA, hashAlg, hedgeVariant, contextData)
+
+
+MechanismMLDSAGENERATEKEYPAIR = Mechanism(CKM_ML_DSA_KEY_PAIR_GEN, None)
+MechanismSLHDSAGENERATEKEYPAIR = Mechanism(CKM_SLH_DSA_KEY_PAIR_GEN, None)
+MechanismMLDSA = Mechanism(CKM_ML_DSA, None)
+MechanismSLHDSA = Mechanism(CKM_SLH_DSA, None)
+MechanismMLKEMGENERATEKEYPAIR = Mechanism(CKM_ML_KEM_KEY_PAIR_GEN, None)
+MechanismMLKEM = Mechanism(CKM_ML_KEM, None)
+
+# HSS (LMS) stateful hash-based signatures, RFC 8554 / NIST SP 800-208.
+# The private key changes with every signature: never copy, back up and
+# restore, or use it from two tokens, or one-time keys will be reused.
+# CKA_HSS_LMS_TYPES and CKA_HSS_LMOTS_TYPES are CK_ULONG arrays with one
+# entry per level and the RFC 8554 type codes as values. Like
+# CKA_ALLOWED_MECHANISMS they are passed and read as binary data in the
+# native CK_ULONG layout: packUlongArray([5, 5]) for two levels of
+# LMS_SHA256_M32_H5, and unpackUlongArray() for a value read back.
+MechanismHSSGENERATEKEYPAIR = Mechanism(CKM_HSS_KEY_PAIR_GEN, None)
+MechanismHSS = Mechanism(CKM_HSS, None)
+
+# XMSS and XMSS^MT stateful hash-based signatures, RFC 8391 / NIST SP
+# 800-208. Same rules for the private key as HSS. CKA_PARAMETER_SET, in the
+# public key template for key pair generation, holds the RFC 8391
+# parameter set code as an int, for example 1 for XMSS-SHA2_10_256 or
+# XMSSMT-SHA2_20/2_256. PKCS#11 3.2 defines no CKP_ names for these codes.
+MechanismXMSSGENERATEKEYPAIR = Mechanism(CKM_XMSS_KEY_PAIR_GEN, None)
+MechanismXMSSMTGENERATEKEYPAIR = Mechanism(CKM_XMSSMT_KEY_PAIR_GEN, None)
+MechanismXMSS = Mechanism(CKM_XMSS, None)
+MechanismXMSSMT = Mechanism(CKM_XMSSMT, None)
+
+
 class DigestSession:
     """Digest session"""
 
@@ -1188,6 +1418,289 @@ class DigestSession:
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
         return digest
+
+
+# PKCS#11 3.0 and 3.2 attributes with a CK_ULONG value (types from the
+# PKCS#11 v3.2 specification attribute tables)
+_V3_NUM_ATTRIBUTES = (
+    CKA_PROFILE_ID,
+    CKA_X2RATCHET_BAGSIZE,
+    CKA_X2RATCHET_NR,
+    CKA_X2RATCHET_NS,
+    CKA_X2RATCHET_PNS,
+    CKA_HSS_LEVELS,
+    CKA_HSS_LMS_TYPE,
+    CKA_HSS_LMOTS_TYPE,
+    CKA_HSS_KEYS_REMAINING,
+    CKA_PARAMETER_SET,
+    CKA_OBJECT_VALIDATION_FLAGS,
+    CKA_VALIDATION_TYPE,
+    CKA_VALIDATION_LEVEL,
+    CKA_VALIDATION_FLAG,
+    CKA_VALIDATION_AUTHORITY_TYPE,
+    CKA_TRUST_SERVER_AUTH,
+    CKA_TRUST_CLIENT_AUTH,
+    CKA_TRUST_CODE_SIGNING,
+    CKA_TRUST_EMAIL_PROTECTION,
+    CKA_TRUST_IPSEC_IKE,
+    CKA_TRUST_TIME_STAMPING,
+    CKA_TRUST_OCSP_SIGNING,
+)
+
+# PKCS#11 3.0 and 3.2 attributes with a CK_BBOOL value
+_V3_BOOL_ATTRIBUTES = (
+    CKA_X2RATCHET_BOBS1STMSG,
+    CKA_X2RATCHET_ISALICE,
+    CKA_ENCAPSULATE,
+    CKA_DECAPSULATE,
+)
+
+# PKCS#11 3.0 and 3.2 attributes with an attribute array value
+_V3_ATTRIBUTE_LIST_ATTRIBUTES = (
+    CKA_DERIVE_TEMPLATE,
+    CKA_ENCAPSULATE_TEMPLATE,
+    CKA_DECAPSULATE_TEMPLATE,
+)
+
+# The three tables above are used to encode template values and, with
+# getAttributeValue(..., typedV3=True), to decode read values. They are not
+# in isNum(), isBool(), isAttributeList() or the C++ CK_ATTRIBUTE_SMART type
+# tables: for those, and for a default getAttributeValue(), these
+# attributes stay binary data as in PyKCS11 1.5.21.
+
+
+def _isV3Typed(p11_type):
+    """
+    is the type a PKCS#11 3.x numeric or boolean attribute?
+    """
+    return p11_type in _V3_NUM_ATTRIBUTES or p11_type in _V3_BOOL_ATTRIBUTES
+
+
+def _decodeV3(p11_type, value):
+    """
+    decode a PKCS#11 3.x numeric or boolean attribute read as binary data
+
+    Same rules as ``CK_ATTRIBUTE_SMART.GetNum()`` and ``GetBool()`` for
+    the PKCS#11 2.40 attributes: a value of the wrong size gives 0 or
+    False. Other attributes are returned unchanged.
+    """
+    if p11_type in _V3_NUM_ATTRIBUTES:
+        if len(value) != _ULONG_SIZE:
+            return 0
+        return unpackUlong(value)
+    if p11_type in _V3_BOOL_ATTRIBUTES:
+        if len(value) != 1:
+            return False
+        return unpackBool(value)
+    return value
+
+
+# Helpers to unpack attribute values read as binary data (the default for
+# the PKCS#11 3.x attributes, and every attribute with allAsBinary=True).
+# CK_ULONG has the size and byte order of the C unsigned long of the
+# platform: 8 bytes on 64-bit Linux and macOS, 4 bytes on Windows.
+_ULONG_SIZE = struct.calcsize("L")
+
+# CK_ULONG arrays (CK_ULONG_PTR / CK_MECHANISM_TYPE_PTR in the specification)
+_ULONG_ARRAY_ATTRIBUTES = (
+    CKA_ALLOWED_MECHANISMS,
+    CKA_HSS_LMS_TYPES,
+    CKA_HSS_LMOTS_TYPES,
+)
+
+# CK_VERSION
+_VERSION_ATTRIBUTES = (CKA_VALIDATION_VERSION,)
+
+# CK_UTF8CHAR arrays (RFC 2279 strings, not NUL terminated)
+_UTF8_ATTRIBUTES = (
+    CKA_UNIQUE_ID,
+    CKA_VALIDATION_MODULE_ID,
+    CKA_VALIDATION_COUNTRY,
+    CKA_VALIDATION_CERTIFICATE_IDENTIFIER,
+    CKA_VALIDATION_CERTIFICATE_URI,
+    CKA_VALIDATION_VENDOR_URI,
+    CKA_VALIDATION_PROFILE,
+)
+
+
+def _unpackError(what, value):
+    return PyKCS11Error(-3, f"{what}: {len(value)} bytes")
+
+
+def packUlongArray(values):
+    """
+    pack a list of int as a ``CK_ULONG`` array attribute value
+
+    For example ``CKA_HSS_LMS_TYPES`` and ``CKA_HSS_LMOTS_TYPES`` in an
+    HSS private key template (one RFC 8554 type code per level), or
+    ``CKA_ALLOWED_MECHANISMS``. The result has the native size and byte
+    order of ``CK_ULONG``; :func:`unpackUlongArray` is the reverse.
+
+    :param values: the array elements
+    :type values: list or tuple of int
+    :return: the binary value for a template
+    :rtype: bytes
+    :raises PyKCS11Error: (-3) if an element is not an int that fits in a
+      ``CK_ULONG``
+    """
+    values = list(values)
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in values):
+        raise PyKCS11Error(-3, f"not a list of int: {values!r}")
+    try:
+        return struct.pack(f"{len(values)}L", *values)
+    except struct.error as e:
+        raise PyKCS11Error(-3, f"not a CK_ULONG array: {e}") from e
+
+
+def unpackUlong(value):
+    """
+    unpack a ``CK_ULONG`` attribute value read as binary data
+
+    For example ``CKA_PARAMETER_SET`` or ``CKA_HSS_KEYS_REMAINING`` read
+    without ``typedV3=True``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the value
+    :rtype: int
+    :raises PyKCS11Error: (-3) if the value is not ``sizeof(CK_ULONG)``
+      bytes long
+    """
+    if len(value) != _ULONG_SIZE:
+        raise _unpackError("not a CK_ULONG", value)
+    return struct.unpack("L", bytes(value))[0]
+
+
+def unpackBool(value):
+    """
+    unpack a ``CK_BBOOL`` attribute value read as binary data
+
+    For example ``CKA_ENCAPSULATE`` read without ``typedV3=True``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the value
+    :rtype: bool
+    :raises PyKCS11Error: (-3) if the value is not 1 byte long
+    """
+    if len(value) != 1:
+        raise _unpackError("not a CK_BBOOL", value)
+    return bytes(value)[0] != CK_FALSE
+
+
+def unpackUlongArray(value):
+    """
+    unpack a ``CK_ULONG`` array attribute value read as binary data
+
+    For example ``CKA_HSS_LMS_TYPES``, ``CKA_HSS_LMOTS_TYPES`` or
+    ``CKA_ALLOWED_MECHANISMS``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the array elements
+    :rtype: list of int
+    :raises PyKCS11Error: (-3) if the length is not a multiple of
+      ``sizeof(CK_ULONG)``
+    """
+    if len(value) % _ULONG_SIZE:
+        raise _unpackError("not a CK_ULONG array", value)
+    count = len(value) // _ULONG_SIZE
+    return list(struct.unpack(f"{count}L", bytes(value)))
+
+
+def unpackVersion(value):
+    """
+    unpack a ``CK_VERSION`` attribute value read as binary data
+
+    For example ``CKA_VALIDATION_VERSION``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: (major, minor), like :attr:`CK_INFO.cryptokiVersion`
+    :rtype: tuple
+    :raises PyKCS11Error: (-3) if the value is not 2 bytes long
+    """
+    if len(value) != 2:
+        raise _unpackError("not a CK_VERSION", value)
+    major, minor = bytes(value)
+    return (major, minor)
+
+
+def unpackUtf8(value):
+    """
+    unpack a ``CK_UTF8CHAR`` array attribute value read as binary data
+
+    For example ``CKA_UNIQUE_ID`` or ``CKA_VALIDATION_MODULE_ID``.
+
+    :param value: binary value from :func:`Session.getAttributeValue`
+    :type value: ckbytelist, tuple, bytes
+    :return: the string
+    :rtype: str
+    :raises PyKCS11Error: (-3) if the value is not valid UTF-8
+    """
+    try:
+        return bytes(value).decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise PyKCS11Error(-3, f"not UTF-8: {e}") from e
+
+
+def unpackAttribute(p11_type, value):
+    """
+    unpack an attribute value read as binary data, by attribute type
+
+    Handles the attributes that :func:`Session.getAttributeValue` returns
+    as binary data by default although they have a defined layout:
+
+    - the PKCS#11 3.x ``CK_ULONG`` attributes (``CKA_PARAMETER_SET``...)
+      with :func:`unpackUlong` and ``CK_BBOOL`` attributes
+      (``CKA_ENCAPSULATE``...) with :func:`unpackBool`, as
+      ``typedV3=True`` does;
+    - the ``CK_ULONG`` arrays ``CKA_ALLOWED_MECHANISMS``,
+      ``CKA_HSS_LMS_TYPES`` and ``CKA_HSS_LMOTS_TYPES`` with
+      :func:`unpackUlongArray`;
+    - ``CKA_VALIDATION_VERSION`` with :func:`unpackVersion`;
+    - the ``CK_UTF8CHAR`` attributes ``CKA_UNIQUE_ID`` and
+      ``CKA_VALIDATION_*`` strings with :func:`unpackUtf8`.
+
+    Any other attribute, and None (an attribute
+    :func:`Session.getAttributeValue_fragmented` could not read), is
+    returned unchanged. Attribute lists (``CKA_WRAP_TEMPLATE``,
+    ``CKA_DERIVE_TEMPLATE``...) cannot be unpacked: the value read holds
+    pointers into the module memory.
+
+    :param p11_type: PKCS#11 type like `CKA_PARAMETER_SET`
+    :param value: value from :func:`Session.getAttributeValue`
+    :return: the unpacked value
+    :raises PyKCS11Error: (-3) if the value does not have the layout of
+      its type
+    """
+    if value is None:
+        return None
+    for table, unpack in (
+        (_V3_NUM_ATTRIBUTES, unpackUlong),
+        (_V3_BOOL_ATTRIBUTES, unpackBool),
+        (_ULONG_ARRAY_ATTRIBUTES, unpackUlongArray),
+        (_VERSION_ATTRIBUTES, unpackVersion),
+        (_UTF8_ATTRIBUTES, unpackUtf8),
+    ):
+        if p11_type in table:
+            return unpack(value)
+    return value
+
+
+def _isV3LegacyBinary(p11_type, value):
+    """
+    is the value of a PKCS#11 3.x attribute given as binary data?
+
+    Before PKCS#11 3.x attributes were typed, the only way to set them was
+    a binary value (for example ``CKA_PARAMETER_SET`` as a packed
+    ``CK_ULONG``). Such values keep their binary encoding.
+    """
+    if p11_type in _V3_ATTRIBUTE_LIST_ATTRIBUTES:
+        return isinstance(value, (bytes, bytearray, ckbytelist))
+    if p11_type in _V3_NUM_ATTRIBUTES or p11_type in _V3_BOOL_ATTRIBUTES:
+        return isinstance(value, (bytes, bytearray, str, list, tuple, ckbytelist))
+    return False
 
 
 class Session:
@@ -1244,6 +1757,40 @@ class Session:
         s.ulDeviceError = sessioninfo.ulDeviceError
         return s
 
+    def getSessionValidationFlags(self, flagsType=CKS_LAST_VALIDATION_OK):
+        """
+        C_GetSessionValidationFlags (PKCS#11 3.2)
+
+        :param flagsType: the type of validation flags to get. The
+          default value is `CKS_LAST_VALIDATION_OK`
+        :type flagsType: integer
+        :return: the validation flags, as defined by the module's
+          validation authority
+        :rtype: integer
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+        """
+        tmp = 0
+        rv, flags = self.lib.C_GetSessionValidationFlags(self.session, flagsType, tmp)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return flags
+
+    def sessionCancel(self, flags):
+        """
+        C_SessionCancel (PKCS#11 3.0)
+
+        :param flags: the operations to cancel, a combination of
+          `CKF_ENCRYPT`, `CKF_DECRYPT`, `CKF_DIGEST`, `CKF_SIGN`,
+          `CKF_VERIFY`... (mechanism flags)
+        :type flags: integer
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.x interface
+        """
+        rv = self.lib.C_SessionCancel(self.session, flags)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
     def login(self, pin, user_type=CKU_USER):
         """
         C_Login
@@ -1256,6 +1803,26 @@ class Session:
         """
         pin1 = ckbytelist(pin)
         rv = self.lib.C_Login(self.session, user_type, pin1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+    def loginUser(self, pin, username, user_type=CKU_USER):
+        """
+        C_LoginUser (PKCS#11 3.0)
+
+        :param pin: the user's PIN or None for CKF_PROTECTED_AUTHENTICATION_PATH
+        :type pin: string
+        :param username: the user name
+        :type username: string
+        :param user_type: the user type. The default value is
+          CKU_USER. You may also use CKU_SO
+        :type user_type: integer
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.x interface
+        """
+        pin1 = ckbytelist(pin)
+        username1 = ckbytelist(username)
+        rv = self.lib.C_LoginUser(self.session, user_type, pin1, username1)
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
 
@@ -1423,6 +1990,90 @@ class Session:
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
         rv = self.lib.C_Verify(self.session, data1, signature)
+        if rv == CKR_OK:
+            return True
+        if rv == CKR_SIGNATURE_INVALID:
+            return False
+        raise PyKCS11Error(rv)
+
+    def verifySignature(self, key, data, signature, mecha=MechanismRSAPKCS1):
+        """
+        C_VerifySignatureInit/C_VerifySignature (PKCS#11 3.2)
+
+        Same result as :func:`verify`, but the signature is given to the
+        module before the data.
+
+        :param key: a key handle, obtained calling :func:`findObjects`.
+        :type key: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param data: the data that was signed
+        :type data:  (binary) string or list/tuple of bytes
+        :param signature: the signature to be verified
+        :type signature:  (binary) string or list/tuple of bytes
+        :param mecha: the signing mechanism to be used
+          (use `MechanismRSAPKCS1` for `CKM_RSA_PKCS`)
+        :type mecha: :class:`Mechanism`
+        :return: True if signature is valid, False otherwise
+        :rtype: bool
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        """
+        m = mecha.to_native()
+        data1 = ckbytelist(data)
+        signature1 = ckbytelist(signature)
+        rv = self.lib.C_VerifySignatureInit(self.session, m, key, signature1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        rv = self.lib.C_VerifySignature(self.session, data1)
+        if rv == CKR_OK:
+            return True
+        if rv == CKR_SIGNATURE_INVALID:
+            return False
+        raise PyKCS11Error(rv)
+
+    def verifySignatureInit(self, mech, key, signature):
+        """
+        C_VerifySignatureInit (PKCS#11 3.2)
+
+        Start a multi-part verification: give the data with
+        :func:`verifySignatureUpdate`, then get the result with
+        :func:`verifySignatureFinal`.
+
+        :param mech: the signing mechanism to be used
+        :type mech: instance of :class:`Mechanism`
+        :param key: a key handle
+        :type key: integer
+        :param signature: the signature to be verified
+        :type signature:  (binary) string or list/tuple of bytes
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+        """
+        m = mech.to_native()
+        signature1 = ckbytelist(signature)
+        rv = self.lib.C_VerifySignatureInit(self.session, m, key, signature1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+    def verifySignatureUpdate(self, data):
+        """
+        C_VerifySignatureUpdate (PKCS#11 3.2)
+
+        :param data: the next part of the data that was signed
+        :type data: (binary) string or list/tuple of bytes
+        """
+        data1 = ckbytelist(data)
+        rv = self.lib.C_VerifySignatureUpdate(self.session, data1)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+
+    def verifySignatureFinal(self):
+        """
+        C_VerifySignatureFinal (PKCS#11 3.2)
+
+        :return: True if signature is valid, False otherwise
+        :rtype: bool
+        """
+        rv = self.lib.C_VerifySignatureFinal(self.session)
         if rv == CKR_OK:
             return True
         if rv == CKR_SIGNATURE_INVALID:
@@ -1643,6 +2294,81 @@ class Session:
             raise PyKCS11Error(rv)
         return handle
 
+    def wrapKeyAuthenticated(self, wrappingKey, key, associatedData, mecha):
+        """
+        C_WrapKeyAuthenticated (PKCS#11 3.2)
+
+        :param wrappingKey: a wrapping key handle
+        :type wrappingKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param key: a handle of the key to be wrapped
+        :type key: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param associatedData: data authenticated with the wrapped key,
+          needed again to unwrap it (may be empty)
+        :type associatedData: (binary) string or list/tuple of bytes
+        :param mecha: the authenticated encryption mechanism to be used
+          (for example `AES_GCM_Mechanism(...)`)
+        :type mecha: :class:`Mechanism`
+        :return: the wrapped key bytes
+        :rtype: ckbytelist
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        :note: the returned value is an instance of :class:`ckbytelist`.
+          You can easily convert it to a binary string with:
+          ``bytes(ckbytelistData)``
+
+        """
+        wrapped = ckbytelist()
+        native = mecha.to_native()
+        data1 = ckbytelist(associatedData)
+        # first call get wrapped size
+        rv = self.lib.C_WrapKeyAuthenticated(
+            self.session, native, wrappingKey, key, data1, wrapped
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        # second call get actual wrapped key data
+        rv = self.lib.C_WrapKeyAuthenticated(
+            self.session, native, wrappingKey, key, data1, wrapped
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return wrapped
+
+    def unwrapKeyAuthenticated(
+        self, unwrappingKey, wrappedKey, template, associatedData, mecha
+    ):
+        """
+        C_UnwrapKeyAuthenticated (PKCS#11 3.2)
+
+        :param unwrappingKey: the unwrapping key handle
+        :type unwrappingKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param wrappedKey: the bytes of the wrapped key
+        :type wrappedKey:  (binary) string or list/tuple of bytes
+        :param template: template for the unwrapped key
+        :param associatedData: the associated data given to
+          :func:`wrapKeyAuthenticated`
+        :type associatedData: (binary) string or list/tuple of bytes
+        :param mecha: the authenticated decryption mechanism to be used
+        :type mecha: :class:`Mechanism`
+        :return: the unwrapped key object
+        :rtype: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        """
+        m = mecha.to_native()
+        data1 = ckbytelist(wrappedKey)
+        data2 = ckbytelist(associatedData)
+        handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
+        attrs = self._template2ckattrlist(template)
+        rv = self.lib.C_UnwrapKeyAuthenticated(
+            self.session, m, unwrappingKey, data1, attrs, data2, handle
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return handle
+
     def deriveKey(self, baseKey, template, mecha):
         """
         C_DeriveKey
@@ -1660,6 +2386,88 @@ class Session:
         handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
         attrs = self._template2ckattrlist(template)
         rv = self.lib.C_DeriveKey(self.session, m, baseKey, attrs, handle)
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return handle
+
+    def encapsulateKey(self, publicKey, template, mecha=MechanismMLKEM):
+        """
+        C_EncapsulateKey (PKCS#11 3.2)
+
+        Generate a shared secret, store it in a new secret key object
+        created with `template`, and return it encapsulated with the
+        public key.
+
+        :param publicKey: the public key handle (`CKA_ENCAPSULATE` true)
+        :type publicKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param template: template for the shared secret key, for example
+          `CKA_CLASS` `CKO_SECRET_KEY` and `CKA_KEY_TYPE` `CKK_AES` or
+          `CKK_GENERIC_SECRET`
+        :param mecha: the encapsulation mechanism to be used
+          (use `MechanismMLKEM` for `CKM_ML_KEM`)
+        :type mecha: :class:`Mechanism`
+        :return: a tuple (ciphertext, key): the encapsulated secret, to
+          send to the owner of the private key, and the handle of the new
+          secret key object
+        :rtype: tuple
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        :note: the ciphertext is an instance of :class:`ckbytelist`.
+          You can easily convert it to a binary string with:
+          ``bytes(ciphertext)``
+
+        """
+        m = mecha.to_native()
+        attrs = self._template2ckattrlist(template)
+        ciphertext = ckbytelist()
+        handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
+        # first call get ciphertext size
+        rv = self.lib.C_EncapsulateKey(
+            self.session, m, publicKey, attrs, ciphertext, handle
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        # second call get actual ciphertext and create the key
+        rv = self.lib.C_EncapsulateKey(
+            self.session, m, publicKey, attrs, ciphertext, handle
+        )
+        if rv != CKR_OK:
+            raise PyKCS11Error(rv)
+        return ciphertext, handle
+
+    def decapsulateKey(self, privateKey, ciphertext, template, mecha=MechanismMLKEM):
+        """
+        C_DecapsulateKey (PKCS#11 3.2)
+
+        Recover the shared secret from a ciphertext made by
+        :func:`encapsulateKey` and store it in a new secret key object
+        created with `template`.
+
+        :param privateKey: the private key handle (`CKA_DECAPSULATE` true)
+        :type privateKey: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :param ciphertext: the encapsulated secret
+        :type ciphertext:  (binary) string or list/tuple of bytes
+        :param template: template for the shared secret key
+        :param mecha: the decapsulation mechanism to be used
+          (use `MechanismMLKEM` for `CKM_ML_KEM`)
+        :type mecha: :class:`Mechanism`
+        :return: the handle of the new secret key object
+        :rtype: PyKCS11.LowLevel.CK_OBJECT_HANDLE
+        :raises: :class:`PyKCS11Error` (CKR_FUNCTION_NOT_SUPPORTED): if the
+          module offers no PKCS#11 3.2 interface
+
+        :note: ML-KEM uses implicit rejection: a ciphertext that was not
+          made for this key pair gives a different secret, not an error.
+
+        """
+        m = mecha.to_native()
+        data1 = ckbytelist(ciphertext)
+        handle = PyKCS11.LowLevel.CK_OBJECT_HANDLE()
+        attrs = self._template2ckattrlist(template)
+        rv = self.lib.C_DecapsulateKey(
+            self.session, m, privateKey, attrs, data1, handle
+        )
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
         return handle
@@ -1758,7 +2566,18 @@ class Session:
     def _template2ckattrlist(self, template):
         t = PyKCS11.LowLevel.ckattrlist(len(template))
         for x, attr in enumerate(template):
-            if self.isNum(attr[0]):
+            # PKCS#11 3.x numeric, boolean and template attributes are
+            # binary for isNum()/isBool()/isAttributeList(). An int, bool or
+            # attribute list value for them is encoded with their type; a
+            # binary value keeps the binary encoding, as in 1.5.21.
+            v3Typed = not _isV3LegacyBinary(attr[0], attr[1])
+            if v3Typed and attr[0] in _V3_NUM_ATTRIBUTES:
+                t[x].SetNum(attr[0], int(attr[1]))
+            elif v3Typed and attr[0] in _V3_BOOL_ATTRIBUTES:
+                t[x].SetBool(attr[0], attr[1] == CK_TRUE)
+            elif v3Typed and attr[0] in _V3_ATTRIBUTE_LIST_ATTRIBUTES:
+                t[x].SetList(attr[0], self._template2ckattrlist(attr[1]))
+            elif self.isNum(attr[0]):
                 t[x].SetNum(attr[0], int(attr[1]))
             elif self.isString(attr[0]):
                 t[x].SetString(attr[0], str(attr[1]))
@@ -1806,6 +2625,31 @@ class Session:
         :param mecha: mechanism to use
         :return: a tuple of handles (pub, priv)
         :rtype: tuple
+
+        :note: with :data:`MechanismHSSGENERATEKEYPAIR`,
+          :data:`MechanismXMSSGENERATEKEYPAIR` and
+          :data:`MechanismXMSSMTGENERATEKEYPAIR` the private key is
+          stateful: every signature uses one of its one-time keys. Never
+          copy the key, back it up and restore it, or use it from two
+          tokens: this reuses one-time keys and breaks the security of
+          the scheme. The private key must have ``CKA_SENSITIVE`` true and
+          ``CKA_EXTRACTABLE`` false (and, for HSS, ``CKA_COPYABLE``
+          false).
+
+          HSS: the scheme is given in the private key template with
+          ``CKA_HSS_LEVELS`` and the ``CKA_HSS_LMS_TYPES`` and
+          ``CKA_HSS_LMOTS_TYPES`` ``CK_ULONG`` arrays (one RFC 8554 type
+          code per level). Like ``CKA_ALLOWED_MECHANISMS`` the arrays are
+          binary data in the native ``CK_ULONG`` layout: give them with
+          :func:`packUlongArray`, for example ``packUlongArray([5, 5])``,
+          and unpack a value read back with :func:`unpackUlongArray`.
+          ``CKA_HSS_KEYS_REMAINING`` gives the number of signatures left
+          (read it as an int with ``getAttributeValue(...,
+          typedV3=True)``) and :func:`sign` fails with
+          ``CKR_KEY_EXHAUSTED`` when none are left.
+
+          XMSS and XMSS^MT: the RFC 8391 parameter set is given as an int
+          in ``CKA_PARAMETER_SET`` of the public key template.
         """
         tPub = self._template2ckattrlist(templatePub)
         tPriv = self._template2ckattrlist(templatePriv)
@@ -1858,7 +2702,7 @@ class Session:
             raise PyKCS11Error(rv)
         return res
 
-    def getAttributeValue(self, obj_id, attr, allAsBinary=False):
+    def getAttributeValue(self, obj_id, attr, allAsBinary=False, typedV3=False):
         """
         C_GetAttributeValue
 
@@ -1868,6 +2712,15 @@ class Session:
         :type attr: list
         :param allAsBinary: return all values as binary data; default is False.
         :type allAsBinary: Boolean
+        :param typedV3: also convert the PKCS#11 3.x numeric and boolean
+          attributes (``CKA_PARAMETER_SET``, ``CKA_ENCAPSULATE``,
+          ``CKA_HSS_KEYS_REMAINING``...) to int and bool; default is False,
+          which returns them as binary data, as in PyKCS11 1.5.21.
+          Ignored when allAsBinary is True. :func:`unpackAttribute` and
+          the other ``unpack*()`` functions unpack binary values,
+          including the ``CK_ULONG`` arrays, ``CK_VERSION`` and UTF-8
+          attributes that ``typedV3`` leaves binary.
+        :type typedV3: Boolean
         :return: a list of values corresponding to the list of attributes
         :rtype: list
 
@@ -1894,7 +2747,7 @@ class Session:
             CKR_ATTRIBUTE_SENSITIVE,
             CKR_ARGUMENTS_BAD,
         ):
-            return self.getAttributeValue_fragmented(obj_id, attr, allAsBinary)
+            return self.getAttributeValue_fragmented(obj_id, attr, allAsBinary, typedV3)
 
         if rv != CKR_OK:
             raise PyKCS11Error(rv)
@@ -1907,6 +2760,8 @@ class Session:
         for x in range(len(attr)):
             if allAsBinary:
                 res.append(valTemplate[x].GetBin())
+            elif typedV3 and _isV3Typed(valTemplate[x].GetType()):
+                res.append(_decodeV3(valTemplate[x].GetType(), valTemplate[x].GetBin()))
             elif valTemplate[x].IsNum():
                 res.append(valTemplate[x].GetNum())
             elif valTemplate[x].IsBool():
@@ -1920,7 +2775,9 @@ class Session:
 
         return res
 
-    def getAttributeValue_fragmented(self, obj_id, attr, allAsBinary=False):
+    def getAttributeValue_fragmented(
+        self, obj_id, attr, allAsBinary=False, typedV3=False
+    ):
         """
         Same as :func:`getAttributeValue` except that when some attribute
         is sensitive or unknown an empty value (None) is returned.
@@ -1956,6 +2813,8 @@ class Session:
 
             if allAsBinary:
                 res.append(valTemplate[0].GetBin())
+            elif typedV3 and _isV3Typed(elt):
+                res.append(_decodeV3(elt, valTemplate[0].GetBin()))
             elif valTemplate[0].IsNum():
                 res.append(valTemplate[0].GetNum())
             elif valTemplate[0].IsBool():

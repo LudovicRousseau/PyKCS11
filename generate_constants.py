@@ -23,10 +23,53 @@ CK_EFFECTIVELY_INFINITE = PyKCS11.LowLevel.CK_EFFECTIVELY_INFINITE
 CK_INVALID_HANDLE = PyKCS11.LowLevel.CK_INVALID_HANDLE
 """
 
+# CKH_ is shared by the hardware feature types (CKH_CLOCK...) and the
+# PKCS#11 3.2 hedge variants (CKH_HEDGE_*...). The hedge variants keep their
+# CKH["CKH_HEDGE_*"] name entries, but must not overwrite the reverse
+# entries of the hardware feature types (CKH[1], CKH[2]). They get their own
+# CKH_HEDGE dict instead.
+HEDGE_NAMES = ("CKH_HEDGE_", "CKH_DETERMINISTIC_")
+
+# CKS_ is shared by the session states (CKS_RO_USER_FUNCTIONS...) and the
+# PKCS#11 3.2 session validation flags types (CKS_LAST_VALIDATION_OK). Same
+# rule as for CKH_: CKS_LAST_VALIDATION_OK must not overwrite
+# CKS[CKS_RO_USER_FUNCTIONS] and gets its own CKS_VALIDATION dict.
+VALIDATION_NAMES = ("CKS_LAST_VALIDATION_",)
+
+# names whose reverse entry must not replace one of another name in the
+# same dict
+SECONDARY_NAMES = HEDGE_NAMES + VALIDATION_NAMES
+
+# CKP_ values are not unique across families (profile IDs, PKCS#5 PRFs and
+# the ML-DSA, ML-KEM and SLH-DSA parameter sets all start at 1). Each family
+# gets its own dict. The first matching prefix wins; the profile IDs are
+# the remaining CKP_ names.
+CKP_FAMILIES = (
+    ("CKP_ML_DSA", "CKP_ML_DSA_"),
+    ("CKP_ML_KEM", "CKP_ML_KEM_"),
+    ("CKP_SLH_DSA", "CKP_SLH_DSA_"),
+    ("CKP_PKCS5_PRF", "CKP_PKCS5_PBKD2_"),
+    ("CKP_PROFILE", "CKP_"),
+)
+
+
+def print_dict(name, keys):
+    """print a dict with name -> value and value -> name entries"""
+    print(f"\n# {name} constants")
+    print(f"{name} = {{}}")
+    for key in keys:
+        if key.endswith("_VENDOR_DEFINED"):
+            continue
+        print(f'{name}["{key}"] = {key}')
+        print(f'{name}[{key}] = "{key}"')
+        print()
+
+
 if __name__ == "__main__":
     print(HEADER)
 
     old_head = ""
+    primary_values = set()
     # redefine PKCS#11 constants using well known prefixes
     this = sys.modules[__name__]
     for k, v in PyKCS11.LowLevel.__dict__.items():
@@ -51,6 +94,8 @@ if __name__ == "__main__":
                 print(f"\n# {head} constants")
                 print(f"{head} = {{}}")
                 old_head = head
+                # values of the non-secondary names of this dict
+                primary_values = set()
 
             print(f"{k} = PyKCS11.LowLevel.{k}")
 
@@ -59,6 +104,32 @@ if __name__ == "__main__":
                 print(f'{head}["{k}"] = {k}')
 
                 # CKM[CKM_RSA_PKCS] = 'CKM_RSA_PKCS'
-                print(f'{head}[{k}] = "{k}"')
+                # (a hedge variant must not overwrite CKH[CKH_CLOCK]...)
+                if not (k.startswith(SECONDARY_NAMES) and v in primary_values):
+                    print(f'{head}[{k}] = "{k}"')
+                if not k.startswith(SECONDARY_NAMES):
+                    primary_values.add(v)
 
                 print()
+
+    # PKCS#11 3.2 hedge variants
+    print_dict(
+        "CKH_HEDGE",
+        [k for k in PyKCS11.LowLevel.__dict__ if k.startswith(HEDGE_NAMES)],
+    )
+
+    # PKCS#11 3.2 session validation flags types
+    print_dict(
+        "CKS_VALIDATION",
+        [k for k in PyKCS11.LowLevel.__dict__ if k.startswith(VALIDATION_NAMES)],
+    )
+
+    # PKCS#11 CKP_ constants, one dict per family
+    ckp_names = [k for k in PyKCS11.LowLevel.__dict__ if k.startswith("CKP_")]
+    print("\n# CKP constants")
+    for k in ckp_names:
+        print(f"{k} = PyKCS11.LowLevel.{k}")
+    for family, prefix in CKP_FAMILIES:
+        members = [k for k in ckp_names if k.startswith(prefix)]
+        ckp_names = [k for k in ckp_names if k not in members]
+        print_dict(family, members)

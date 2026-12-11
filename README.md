@@ -113,6 +113,97 @@ session.closeSession()
 
 See more examples in the [samples/](samples/) directory.
 
+PKCS#11 3.2 and post-quantum cryptography
+=========================================
+
+PyKCS11 uses the PKCS#11 3.x interface of a module when the module has one
+(`C_GetInterface`), for the PKCS#11 3.x functions only. Every PKCS#11 2.40
+function keeps using the `C_GetFunctionList` function list, and a PKCS#11
+2.40 module works as before.
+
+- `PyKCS11Lib.getInterfaceVersion()` and `getInterfaceList()`: the PKCS#11
+  3.x interface used, and the interfaces the module offers.
+- ML-DSA, HashML-DSA, SLH-DSA and HashSLH-DSA signatures, with a context
+  string and hedging: `ML_DSA_Mechanism`, `HASH_ML_DSA_Mechanism`,
+  `SLH_DSA_Mechanism`, `HASH_SLH_DSA_Mechanism`, and the
+  `MechanismMLDSA*` / `MechanismSLHDSA*` defaults.
+- ML-KEM: `Session.encapsulateKey()` and `Session.decapsulateKey()`.
+- `Session.verifySignature()` and `verifySignatureInit()` / `Update()` /
+  `Final()`, `wrapKeyAuthenticated()`, `unwrapKeyAuthenticated()`,
+  `getSessionValidationFlags()`, `loginUser()` and `sessionCancel()`.
+- Stateful hash-based signatures: `MechanismHSS*`, `MechanismXMSS*` and
+  `MechanismXMSSMT*`. A stateful private key must never be copied, backed
+  up and restored, or used from two tokens.
+- Parameter set constants per family: `CKP_ML_DSA`, `CKP_ML_KEM`,
+  `CKP_SLH_DSA` (for example `CKP_ML_DSA[CKP_ML_DSA_65]`).
+- Attribute values: `CKA_PARAMETER_SET`, `CKA_ENCAPSULATE` and the other
+  PKCS#11 3.x numeric and boolean attributes can be given as `int` / `bool`
+  in a template. `getAttributeValue()` returns them as binary data, as in
+  earlier versions, or as `int` / `bool` with `typedV3=True`.
+  `unpackAttribute()`, `unpackUlong()`, `unpackBool()`,
+  `unpackUlongArray()`, `unpackVersion()` and `unpackUtf8()` unpack binary
+  values; `packUlongArray()` packs a `CK_ULONG` array such as
+  `CKA_HSS_LMS_TYPES` for a template.
+
+```python
+#!/usr/bin/env python3
+
+import PyKCS11
+
+pkcs11 = PyKCS11.PyKCS11Lib()
+pkcs11.load()  # PYKCS11LIB=YourPKCS11Lib
+slot = pkcs11.getSlotList(tokenPresent=True)[0]
+session = pkcs11.openSession(slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION)
+session.login("1234")
+
+pub, priv = session.generateKeyPair(
+    [
+        (PyKCS11.CKA_CLASS, PyKCS11.CKO_PUBLIC_KEY),
+        (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_DSA),
+        (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
+        (PyKCS11.CKA_VERIFY, PyKCS11.CK_TRUE),
+        (PyKCS11.CKA_PARAMETER_SET, PyKCS11.CKP_ML_DSA_65),
+    ],
+    [
+        (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
+        (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_ML_DSA),
+        (PyKCS11.CKA_TOKEN, PyKCS11.CK_FALSE),
+        (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
+    ],
+    PyKCS11.MechanismMLDSAGENERATEKEYPAIR,
+)
+mechanism = PyKCS11.ML_DSA_Mechanism(contextData=b"my context")
+signature = session.sign(priv, b"Hello World!", mechanism)
+print("Verified:", session.verify(pub, b"Hello World!", signature, mechanism))
+
+session.logout()
+session.closeSession()
+```
+
+See also [samples/mldsa_signature.py](samples/mldsa_signature.py),
+[samples/mlkem.py](samples/mlkem.py) and
+[samples/getinterface.py](samples/getinterface.py).
+
+Testing PQC with SoftHSM
+------------------------
+
+The SoftHSMv2 packages of the distributions do not have the post-quantum
+mechanisms yet, so the tests that need them are skipped. To run them, build
+SoftHSMv2 from the pinned `main` commit into a private prefix (OpenSSL 3.5
+or later is needed) and create its test token:
+
+    PREFIX=$PWD/softhsm-pqc test/build_softhsm_pqc.sh
+    PREFIX=$PWD/softhsm-pqc test/reset_softHSM_pqc.sh
+    export SOFTHSM2_CONF=$PWD/softhsm-pqc/softhsm2.conf
+    export PYKCS11LIB=$PWD/softhsm-pqc/lib/softhsm/libsofthsm2.so  # .dylib on macOS
+    make test
+
+On macOS, set `OPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"` for the build.
+Nothing is installed system wide, and the system SoftHSM tokens are not
+touched. The functions SoftHSM does not implement (for example
+`verifySignature()` and HashML-DSA) are tested with a small fake PKCS#11
+module in `test/fake_pkcs11/`, built with the C compiler when the tests run.
+
 Licence
 =======
 

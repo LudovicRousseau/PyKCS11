@@ -1,0 +1,90 @@
+name: PKCS#11 v3.2 (PQC) tests
+
+# Run the test suite against a SoftHSMv2 built with ML-DSA, ML-KEM and
+# SLH-DSA support. The other workflows keep testing the distribution
+# SoftHSMv2 package, so both module generations are covered.
+on: [push, pull_request]
+
+jobs:
+  pqc:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ubuntu-latest is Ubuntu 26.04 since November 2026 (OpenSSL 3.5);
+          # build_softhsm_pqc.sh fails if the OpenSSL found has no PQC
+          - os: ubuntu-latest
+            python-version: '3.14'
+          - os: macos-latest
+            python-version: '3.14'
+    runs-on: ${{ matrix.os }}
+
+    env:
+      SOFTHSM_PREFIX: ${{ github.workspace }}/softhsm-pqc
+      # a missing PQC mechanism is a failure in this job, not a skip
+      PYKCS11_EXPECT_PQC: "1"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: setup prerequisites (linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt update
+          # OpenSSL >= 3.5 (ML-DSA, ML-KEM and SLH-DSA) comes with Ubuntu 26.04
+          sudo apt install -y cmake libssl-dev swig
+
+      - name: setup prerequisites (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake openssl@3 swig
+          echo "OPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
+
+      - name: Cache SoftHSMv2 PQC build
+        id: cache-softhsm
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.SOFTHSM_PREFIX }}
+          # the pinned SoftHSMv2 commit lives in the build script
+          key: softhsm-pqc-${{ runner.os }}-${{ hashFiles('test/build_softhsm_pqc.sh') }}
+
+      - name: Build SoftHSMv2 with PQC
+        if: steps.cache-softhsm.outputs.cache-hit != 'true'
+        run: PREFIX="$SOFTHSM_PREFIX" test/build_softhsm_pqc.sh
+
+      - name: Create the test token
+        run: |
+          PREFIX="$SOFTHSM_PREFIX" test/reset_softHSM_pqc.sh
+          echo "SOFTHSM2_CONF=$SOFTHSM_PREFIX/softhsm2.conf" >> "$GITHUB_ENV"
+          for lib in "$SOFTHSM_PREFIX"/lib/softhsm/libsofthsm2.so "$SOFTHSM_PREFIX"/lib/softhsm/libsofthsm2.dylib
+          do
+            if [ -f "$lib" ]
+            then
+              echo "PYKCS11LIB=$lib" >> "$GITHUB_ENV"
+            fi
+          done
+
+      - name: Build
+        run: |
+          python -m venv temp
+          source temp/bin/activate
+          pip install -r dev-requirements.txt
+          # independent ML-DSA / ML-KEM implementation for the PQC tests
+          pip install cryptography==51.0.1
+          make
+
+      - name: Probe the PQC token
+        run: |
+          source temp/bin/activate
+          make install
+          python test/softhsm_pqc_probe.py
+
+      - name: Test
+        run: |
+          source temp/bin/activate
+          make test

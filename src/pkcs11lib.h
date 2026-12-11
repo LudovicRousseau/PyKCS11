@@ -39,6 +39,19 @@ class CPKCS11Lib
 	void *m_hLib;
 #endif
 	CK_FUNCTION_LIST* m_pFunc;
+#ifndef SWIG
+	// PKCS#11 3.x function lists from C_GetInterface, used only by the
+	// 3.x functions. All 2.40 functions keep using m_pFunc from
+	// C_GetFunctionList, whatever the module offers.
+	CK_FUNCTION_LIST_3_0* m_pFunc30;
+	CK_FUNCTION_LIST_3_2* m_pFunc32;
+	CK_VERSION m_InterfaceVersion;
+	CK_FLAGS m_InterfaceFlags;
+	CK_C_GetInterfaceList m_pC_GetInterfaceList;
+
+	void LoadInterface();
+	void ResetInterface();
+#endif
 
 public:
 	CPKCS11Lib(void);
@@ -46,6 +59,16 @@ public:
 	CK_RV Load(const char* szLib);
 	bool Unload();
 	void Duplicate(CPKCS11Lib *ref);
+
+	// version of the 3.x function list, CKR_FUNCTION_NOT_SUPPORTED if none
+	CK_RV GetInterfaceVersion(CK_VERSION* pVersion);
+
+	// names (each terminated by a NUL byte), versions (major << 8 | minor)
+	// and flags of the interfaces offered by the module
+	CK_RV C_GetInterfaceList(
+		vector<unsigned char>& interfaceNames,
+		vector<unsigned long>& interfaceVersions,
+		vector<unsigned long>& interfaceFlags);
 
 	CK_RV C_Initialize();
 	CK_RV C_Finalize();
@@ -287,5 +310,79 @@ public:
 		unsigned long slotID,
 		unsigned long type,
 		CK_MECHANISM_INFO* pInfo);
+
+	// PKCS#11 3.2 functions. They use the 3.2 function list from
+	// C_GetInterface and return CKR_FUNCTION_NOT_SUPPORTED when the
+	// module offers no 3.2 interface.
+
+	// call with an empty Ciphertext to get its size, as for C_WrapKey
+	CK_RV C_EncapsulateKey(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hPublicKey,
+		vector<CK_ATTRIBUTE_SMART> Template,
+		vector<unsigned char> &Ciphertext,
+		CK_OBJECT_HANDLE & outhKey);
+
+	CK_RV C_DecapsulateKey(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hPrivateKey,
+		vector<CK_ATTRIBUTE_SMART> Template,
+		vector<unsigned char> Ciphertext,
+		CK_OBJECT_HANDLE & outhKey);
+
+	// signature given at init, result returned by C_VerifySignature or
+	// C_VerifySignatureFinal
+	CK_RV C_VerifySignatureInit(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hKey,
+		vector<unsigned char> inSignature);
+
+	CK_RV C_VerifySignature(
+		CK_SESSION_HANDLE hSession,
+		vector<unsigned char> inData);
+
+	CK_RV C_VerifySignatureUpdate(
+		CK_SESSION_HANDLE hSession,
+		vector<unsigned char> inData);
+
+	CK_RV C_VerifySignatureFinal(CK_SESSION_HANDLE hSession);
+
+	// call with an empty WrappedKey to get its size, as for C_WrapKey
+	CK_RV C_WrapKeyAuthenticated(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hWrappingKey,
+		CK_OBJECT_HANDLE hKey,
+		vector<unsigned char> AssociatedData,
+		vector<unsigned char> &WrappedKey);
+
+	CK_RV C_UnwrapKeyAuthenticated(
+		CK_SESSION_HANDLE hSession,
+		CK_MECHANISM* pMechanism,
+		CK_OBJECT_HANDLE hUnwrappingKey,
+		vector<unsigned char> WrappedKey,
+		vector<CK_ATTRIBUTE_SMART> Template,
+		vector<unsigned char> AssociatedData,
+		CK_OBJECT_HANDLE & outhKey);
+
+	CK_RV C_GetSessionValidationFlags(
+		CK_SESSION_HANDLE hSession,
+		unsigned long type,
+		unsigned long * INOUT);
+
+	// PKCS#11 3.0 functions, through the 3.0 (or 3.2) function list from
+	// C_GetInterface; CKR_FUNCTION_NOT_SUPPORTED without a 3.x interface.
+	CK_RV C_LoginUser(
+		CK_SESSION_HANDLE hSession,
+		unsigned long userType,
+		vector<unsigned char> pin,
+		vector<unsigned char> username);
+
+	CK_RV C_SessionCancel(
+		CK_SESSION_HANDLE hSession,
+		unsigned long flags);
 
 };

@@ -54,11 +54,10 @@ int SYS_dyn_CloseLibrary(void **handle)
 	return 0;
 } /* SYS_dyn_CloseLibrary */
 
-int SYS_dyn_GetAddress(void *handle, function_ptr *func_ptr,
+int SYS_dyn_GetOptionalAddress(void *handle, function_ptr *func_ptr,
 	const char *function_name)
 {
 	char new_function_name[256];
-	int rv;
 
 	/* Some platforms might need a leading underscore for the symbol */
 	snprintf(new_function_name, sizeof(new_function_name), "_%s",
@@ -71,12 +70,17 @@ int SYS_dyn_GetAddress(void *handle, function_ptr *func_ptr,
 	if (*func_ptr == NULL)
 		*func_ptr = dlsym(handle, function_name);
 
-	if (*func_ptr == NULL)
-	{
+	return (*func_ptr == NULL) ? -1 : 0;
+} /* SYS_dyn_GetOptionalAddress */
+
+int SYS_dyn_GetAddress(void *handle, function_ptr *func_ptr,
+	const char *function_name)
+{
+	int rv;
+
+	rv = SYS_dyn_GetOptionalAddress(handle, func_ptr, function_name);
+	if (-1 == rv)
 		Log3("%s: %s", function_name, dlerror());
-		rv = -1;
-	} else
-		rv = 0;
 
 	return rv;
 } /* SYS_dyn_GetAddress */

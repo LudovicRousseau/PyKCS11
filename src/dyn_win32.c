@@ -79,30 +79,23 @@ int SYS_dyn_CloseLibrary(void **pvLHandle)
 	return 0;
 }
 
+int SYS_dyn_GetOptionalAddress(void *pvLHandle, function_ptr *pvFHandle,
+        const char *pcFunction)
+{
+	*pvFHandle = NULL;
+	*pvFHandle = (function_ptr)GetProcAddress(pvLHandle, pcFunction);
+
+	return (*pvFHandle == NULL) ? -1 : 0;
+}
+
 int SYS_dyn_GetAddress(void *pvLHandle, function_ptr *pvFHandle,
         const char *pcFunction)
 {
 	int rv;
-	const char *pcFunctionName;
 
-	/*
-	 * Zero out everything
-	 */
-	rv = 0;
-	pcFunctionName = NULL;
-
-	pcFunctionName = pcFunction;
-
-	*pvFHandle = NULL;
-	*pvFHandle = (function_ptr)GetProcAddress(pvLHandle, pcFunctionName);
-
-	if (*pvFHandle == NULL)
-	{
+	rv = SYS_dyn_GetOptionalAddress(pvLHandle, pvFHandle, pcFunction);
+	if (-1 == rv)
 		DisplayError("GetProcAddress()");
-		rv = -1;
-	}
-	else
-		rv = 0;
 
 	return rv;
 }
