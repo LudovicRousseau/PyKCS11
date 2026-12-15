@@ -15,13 +15,11 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301 USA.
 
-#include "stdafx.h"
-#include "pykcs11string.h"
-#include "ck_attribute_smart.h"
-#include "pkcs11lib.h"
-#include "utility.h"
 #include <stdio.h>
 #include <string.h>
+
+#include "pykcs11string.h"
+#include "utility.h"
 
 	CK_ATTRIBUTE_SMART::CK_ATTRIBUTE_SMART(CK_ULONG type, const CK_BYTE* pValue, CK_ULONG len)
 	{

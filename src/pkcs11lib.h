@@ -18,6 +18,9 @@
 
 #pragma once
 
+#include "opensc/pkcs11.h"
+#include "ck_attribute_smart.h"
+
 #ifndef SWIG
 
 	typedef CK_ATTRIBUTE CK_ATTRIBUTE_INTERNAL;

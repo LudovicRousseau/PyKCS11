@@ -15,14 +15,7 @@
 // along with this program; if not, write to the Free Software
 // Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301 USA.
 
-#include "stdafx.h"
-#include <vector>
-#include "pykcs11string.h"
-#include "ck_attribute_smart.h"
-#include "pkcs11lib.h"
 #include "utility.h"
-
-using namespace std;
 
 unsigned char * Vector2Buffer(vector<unsigned char> &Buf, CK_ULONG &Len)
 {

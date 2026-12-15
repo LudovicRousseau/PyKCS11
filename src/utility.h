@@ -18,6 +18,12 @@
 #ifndef _UTILITY_H__DEFINED_
 #define _UTILITY_H__DEFINED_
 
+#include <vector>
+using namespace std;
+
+#include "opensc/pkcs11.h"
+#include "ck_attribute_smart.h"
+
 unsigned char * Vector2Buffer(vector<unsigned char> &Buf, CK_ULONG &Len);
 CK_ATTRIBUTE_PTR AttrVector2Template(vector<CK_ATTRIBUTE_SMART> &Attr, CK_ULONG &Len);
 void Template2AttrVector(CK_ATTRIBUTE_PTR pTemplate, CK_ULONG Len, vector<CK_ATTRIBUTE_SMART> &Attr);
