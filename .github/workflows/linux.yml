@@ -55,6 +55,14 @@ jobs:
           make install
           make test
 
+      - name: Test from the test directory
+        # the Debian package runs "cd test && python3 -m unittest discover"
+        shell: bash
+        run: |
+          source temp/bin/activate
+          cd test
+          python -m unittest discover
+
       - name: pylint
         run: |
           source temp/bin/activate
