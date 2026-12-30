@@ -6,9 +6,9 @@ import ctypes
 import gc
 import unittest
 
-from PyKCS11 import PyKCS11
+from cases import FakeModuleTestCase, handle
 
-from .cases import FakeModuleTestCase, handle
+from PyKCS11 import PyKCS11
 
 FAKE_UNWRAPPED_KEY = 0x103
 FAKE_VALIDATION_FLAGS = 0x5

@@ -4,9 +4,9 @@
 
 import unittest
 
-from PyKCS11 import PyKCS11
+from cases import FakeModuleTestCase, handle
 
-from .cases import FakeModuleTestCase, handle
+from PyKCS11 import PyKCS11
 
 AES_CBC = PyKCS11.Mechanism(PyKCS11.CKM_AES_CBC, b"\0" * 16)
 TEMPLATE = [

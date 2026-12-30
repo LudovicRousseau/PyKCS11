@@ -7,9 +7,9 @@ import subprocess
 import sys
 import unittest
 
-from PyKCS11 import PyKCS11
+from cases import ALLOWED_MECHANISMS_BROKEN, ALLOWED_MECHANISMS_REASON, TokenTestCase
 
-from .cases import ALLOWED_MECHANISMS_BROKEN, ALLOWED_MECHANISMS_REASON, TokenTestCase
+from PyKCS11 import PyKCS11
 
 DUMPIT = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "samples", "dumpit.py"

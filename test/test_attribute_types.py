@@ -5,10 +5,10 @@
 import ctypes
 import unittest
 
-from PyKCS11 import PyKCS11
+from cases import TokenTestCase
+from ck_structs import CK_ATTRIBUTE, ck_ulong
 
-from .cases import TokenTestCase
-from .ck_structs import CK_ATTRIBUTE, ck_ulong
+from PyKCS11 import PyKCS11
 
 # PKCS#11 3.x attributes that stay binary on purpose: byte arrays, CK_ULONG
 # arrays, CK_VERSION and UTF-8 strings (strings may get typed later).

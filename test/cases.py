@@ -12,9 +12,9 @@ import gc
 import sys
 import unittest
 
-from PyKCS11 import PyKCS11
+from fake_pkcs11.build import build_fake_module
 
-from .fake_pkcs11.build import build_fake_module
+from PyKCS11 import PyKCS11
 
 # SoftHSM2 2.5.0 for Windows (the Windows workflow) returns another
 # CKA_ALLOWED_MECHANISMS value than the one set, and dumpit.py ended with

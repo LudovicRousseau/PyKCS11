@@ -5,10 +5,10 @@
 import ctypes
 import unittest
 
-from PyKCS11 import PyKCS11
+from cases import FakeModuleTestCase, TokenTestCase
+from ck_structs import ck_ulong
 
-from .cases import FakeModuleTestCase, TokenTestCase
-from .ck_structs import ck_ulong
+from PyKCS11 import PyKCS11
 
 # RFC 8554 type codes
 LMS_SHA256_M32_H5 = 5
