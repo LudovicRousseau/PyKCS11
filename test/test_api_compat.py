@@ -17,7 +17,7 @@ import json
 import os
 import unittest
 
-from .api_snapshot import REQUIRED, take_snapshot
+from api_snapshot import REQUIRED, take_snapshot
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api_snapshot.json")
 

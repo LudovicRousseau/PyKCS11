@@ -4,9 +4,9 @@
 
 import unittest
 
-from PyKCS11 import PyKCS11
+from cases import TokenTestCase
 
-from .cases import TokenTestCase
+from PyKCS11 import PyKCS11
 
 DATA = b"PyKCS11 PQC key wrap test"
 

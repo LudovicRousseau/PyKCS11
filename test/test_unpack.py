@@ -5,16 +5,14 @@
 import ctypes
 import unittest
 
-from PyKCS11 import PyKCS11
-
-from .cases import (
+from cases import (
     ALLOWED_MECHANISMS_BROKEN,
     ALLOWED_MECHANISMS_REASON,
     FakeModuleTestCase,
     TokenTestCase,
 )
-from .ck_structs import ck_ulong
-from .test_stateful_signatures import (
+from ck_structs import ck_ulong
+from test_stateful_signatures import (
     LMOTS_SHA256_N32_W4,
     LMOTS_SHA256_N32_W8,
     LMS_SHA256_M32_H5,
@@ -25,6 +23,8 @@ from .test_stateful_signatures import (
     xmss_private_template,
     xmss_public_template,
 )
+
+from PyKCS11 import PyKCS11
 
 ULONG_SIZE = ctypes.sizeof(ctypes.c_ulong)
 

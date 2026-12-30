@@ -5,9 +5,9 @@
 import ctypes
 import unittest
 
-from PyKCS11 import PyKCS11
+from cases import FakeModuleTestCase, TokenTestCase, handle
 
-from .cases import FakeModuleTestCase, TokenTestCase, handle
+from PyKCS11 import PyKCS11
 
 try:
     from cryptography.hazmat.primitives.asymmetric import mlkem

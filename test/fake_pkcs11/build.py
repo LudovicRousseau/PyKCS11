@@ -2,7 +2,7 @@
 Build the fake PKCS#11 module used by the test suite.
 
 use:
-    from test.fake_pkcs11.build import build_fake_module
+    from fake_pkcs11.build import build_fake_module
     path = build_fake_module("default")  # or "only_240", "interface_fails"
 
 The module is compiled once per variant and per test run into a temporary
