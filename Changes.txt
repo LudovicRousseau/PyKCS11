@@ -1,6 +1,13 @@
 History
 =======
 
+1.6.0 - Decembre 2026, Ludovic Rousseau
+  - add ML-DSA and SLH-DSA mechanisms with context and hedging
+  - add add ML-KEM encapsulateKey and decapsulateKey
+  - add support of PKCS#11 3.x API with C_GetInterface
+  - add PKCS#11 3.x functions
+  - minor improvements
+
 1.5.21 - October 2026, Ludovic Rousseau
   - getMechanismList(): do not return mechanism 0x1D (debug code
     introduced by mistake in release 1.5.19)
