@@ -419,7 +419,7 @@ CK_RV CPKCS11Lib::C_GetAttributeValue (
 		pTemplate, ulCount);
 	for (i=0; i<ulCount; i++)
 	{
-		if (pTemplate[i].ulValueLen == ~0UL)
+		if (pTemplate[i].ulValueLen == CK_UNAVAILABLE_INFORMATION)
 		{
 			Template[i].ResetValue();
 		}
