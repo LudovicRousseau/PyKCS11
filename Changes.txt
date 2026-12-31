@@ -1,6 +1,9 @@
 History
 =======
 
+1.6.1 - Decembre 2026, Ludovic Rousseau
+  - fix the tests when run from the test directory
+
 1.6.0 - Decembre 2026, Ludovic Rousseau
   - add ML-DSA and SLH-DSA mechanisms with context and hedging
   - add add ML-KEM encapsulateKey and decapsulateKey
