@@ -41,6 +41,15 @@ pypi: clean
 test:
 	$(PYTHON) run_pytest.py -v
 
+check: clean
+	$(MAKE) venv
+	temp/bin/python3 -m build
+	rm -rf dist/tmp
+	mkdir dist/tmp
+	cd dist/tmp ; tar xzvf ../pykcs11-*.tar.gz
+	cd dist/tmp/pykcs11-* ; ../../../temp/bin/python3 -m pip install .
+	cd dist/tmp/pykcs11-* ; ../../../temp/bin/python3 run_pytest.py -v
+
 coverage:
 	$(COVERAGE) erase
 	$(COVERAGE) run run_test.py
