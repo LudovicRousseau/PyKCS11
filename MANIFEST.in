@@ -5,6 +5,7 @@ recursive-include test *.py *.json *.c *.sh
 include Changes.txt
 include Makefile*
 include run_test.py
+include run_pytest.py
 include tox.ini
 include dev-requirements.txt
 include docs/*
