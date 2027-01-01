@@ -63,6 +63,21 @@ jobs:
           cd test
           python -m unittest discover
 
+      - name: Test from the generated sdist
+        # the Debian package runs "cd test && python3 -m unittest discover"
+        shell: bash
+        run: |
+          source temp/bin/activate
+          mkdir dist/tmp
+          cd dist/tmp
+          tar xzvf ../pykcs11-*.tar.gz
+          cd pykcs11-*
+
+          make test
+
+          cd test
+          python -m unittest discover
+
       - name: pylint
         run: |
           source temp/bin/activate
