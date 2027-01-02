@@ -25,7 +25,7 @@ author = "Giuseppe Amato (Midori), Ludovic Rousseau"
 # The short X.Y version
 version = "1.5"
 # The full version, including alpha/beta/rc tags
-release = "1.6.1"
+release = "1.6.2"
 
 
 # -- General configuration ---------------------------------------------------

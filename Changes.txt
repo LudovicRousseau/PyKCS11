@@ -1,6 +1,9 @@
 History
 =======
 
+1.6.2 - January 2027, Ludovic Rousseau
+  - add missing test files in the source archive
+
 1.6.1 - Decembre 2026, Ludovic Rousseau
   - fix the tests when run from the test directory
 
